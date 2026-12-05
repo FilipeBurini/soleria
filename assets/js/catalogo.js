@@ -23,11 +23,71 @@ document.addEventListener('DOMContentLoaded', () => {
   const resetFilterBtn = document.getElementById('btn-reset-filter');
   const catalogAdminBar = document.getElementById('catalog-admin-bar');
 
+  // Mensagem personalizada quando a loja (tenant) ainda não tem peças cadastradas
+  let emptyStoreMessage = null;
+
+  /**
+   * Escapa texto vindo do banco antes de inserir em HTML (evita XSS e layout quebrado por aspas/<>)
+   */
+  function escapeHtml(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  /**
+   * Aceita apenas URLs http(s), relativas ou data:image para usar em src de imagens
+   */
+  function safeUrl(url) {
+    const u = String(url || '').trim();
+    if (/^(https?:)?\/\//i.test(u) || /^data:image\//i.test(u) || /^[\w./-]+$/.test(u)) return u;
+    return '';
+  }
+
+  /**
+   * Sanitiza a descrição em rich text (negrito, itálico, listas, subtítulos) mantendo só tags seguras
+   */
+  function sanitizeRichHtml(html) {
+    const allowed = new Set(['P', 'BR', 'B', 'STRONG', 'I', 'EM', 'U', 'UL', 'OL', 'LI', 'H2', 'H3', 'H4', 'SPAN', 'DIV', 'BLOCKQUOTE']);
+    const tpl = document.createElement('template');
+    tpl.innerHTML = String(html);
+    const walk = (node) => {
+      Array.from(node.childNodes).forEach(child => {
+        if (child.nodeType === 1) {
+          if (!allowed.has(child.tagName)) {
+            // Remove tags perigosas (script, iframe, img com onerror...) preservando o texto
+            if (['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED'].includes(child.tagName)) {
+              child.remove();
+              return;
+            }
+            const text = document.createTextNode(child.textContent || '');
+            child.replaceWith(text);
+            return;
+          }
+          Array.from(child.attributes).forEach(attr => child.removeAttribute(attr.name));
+          walk(child);
+        } else if (child.nodeType !== 3) {
+          child.remove();
+        }
+      });
+    };
+    walk(tpl.content);
+    return tpl.innerHTML;
+  }
+
   // Checa se o usuário atual é um gestor autenticado no Supabase
   async function checkAdminSession() {
     try {
-      if (db && isSupabaseConfigured()) {
-        const { data: { session } } = await db.auth.getSession();
+      // Aguarda o tenant (White-Label) para consultar a sessão no banco correto da loja
+      if (window.TENANT_PROMISE) {
+        try { await window.TENANT_PROMISE; } catch (e) {}
+      }
+      const client = (typeof getSupabaseClient === 'function' ? getSupabaseClient() : null);
+      if (client && isSupabaseConfigured()) {
+        const { data: { session } } = await client.auth.getSession();
         if (session && session.user) {
           isAdmin = true;
           if (catalogAdminBar) catalogAdminBar.style.display = 'block';
@@ -81,6 +141,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=800&q=80',
         'https://images.unsplash.com/photo-1603561591411-07134e71a2a9?auto=format&fit=crop&w=800&q=80'
       ],
+      stock: 5,
       status: 'ativo'
     },
     {
@@ -93,6 +154,7 @@ document.addEventListener('DOMContentLoaded', () => {
         'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=800&q=80',
         'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?auto=format&fit=crop&w=800&q=80'
       ],
+      stock: 5,
       status: 'ativo'
     },
     {
@@ -104,6 +166,7 @@ document.addEventListener('DOMContentLoaded', () => {
       images: [
         'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?auto=format&fit=crop&w=800&q=80'
       ],
+      stock: 5,
       status: 'ativo'
     },
     {
@@ -115,6 +178,7 @@ document.addEventListener('DOMContentLoaded', () => {
       images: [
         'https://images.unsplash.com/photo-1611591475152-478311396009?auto=format&fit=crop&w=800&q=80'
       ],
+      stock: 5,
       status: 'ativo'
     }
   ];
@@ -258,10 +322,11 @@ document.addEventListener('DOMContentLoaded', () => {
           // Loja sem produtos ativos cadastrados ainda
           if (isTenant) {
             allProducts = [];
-            const emptyTitle = document.querySelector('.empty-state-title');
-            const emptyDesc = document.querySelector('.empty-state-desc');
-            if (emptyTitle) emptyTitle.textContent = 'Catálogo em Preparação';
-            if (emptyDesc) emptyDesc.textContent = `A loja ${window.TENANT_CONFIG.client_name} está cadastrando suas peças exclusivas. Em breve novidades!`;
+            // Guardado para o renderCatalog (antes era sobrescrito logo em seguida e nunca aparecia)
+            emptyStoreMessage = {
+              title: 'Catálogo em Preparação',
+              desc: `A loja ${window.TENANT_CONFIG.client_name} está cadastrando suas peças exclusivas. Em breve novidades!`
+            };
           } else {
             allProducts = DEMO_PRODUCTS;
           }
@@ -361,6 +426,17 @@ document.addEventListener('DOMContentLoaded', () => {
       return matchesCategory && matchesSearch;
     });
 
+    // Ordenação opcional (só ativa se a página tiver o seletor #catalog-sort)
+    const sortSelect = document.getElementById('catalog-sort');
+    const sortMode = sortSelect ? sortSelect.value : 'recentes';
+    if (sortMode === 'menor') filtered.sort((a, b) => (Number(a.sale_price) || 0) - (Number(b.sale_price) || 0));
+    else if (sortMode === 'maior') filtered.sort((a, b) => (Number(b.sale_price) || 0) - (Number(a.sale_price) || 0));
+    else if (sortMode === 'az') filtered.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR'));
+
+    // Contador opcional de resultados (#catalog-count)
+    const countEl = document.getElementById('catalog-count');
+    if (countEl) countEl.textContent = `${filtered.length} ${filtered.length === 1 ? 'peça' : 'peças'}`;
+
     grid.innerHTML = '';
 
     if (filtered.length === 0) {
@@ -375,7 +451,13 @@ document.addEventListener('DOMContentLoaded', () => {
         (p.description && p.description.toLowerCase().includes(q))
       )) : [];
 
-      if (matchingPromo.length > 0) {
+      if (allProducts.length === 0 && emptyStoreMessage) {
+        emptyState.innerHTML = `
+          <div class="empty-state-icon">✦</div>
+          <h3 class="empty-state-title">${escapeHtml(emptyStoreMessage.title)}</h3>
+          <p class="empty-state-desc">${escapeHtml(emptyStoreMessage.desc)}</p>
+        `;
+      } else if (matchingPromo.length > 0) {
         emptyState.innerHTML = `
           <div class="empty-state-icon">🔥</div>
           <h3 class="empty-state-title">Esta peça está em Promoção!</h3>
@@ -444,12 +526,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
       card.innerHTML = `
         <div class="product-card-image-box">
-          <img class="product-card-img" src="${mainImgUrl}" alt="${product.name}" loading="lazy">
-          ${isSoldOut ? `<span class="product-card-badge-soldout">Esgotado</span>` : (product.category ? `<span class="product-card-category-badge">${product.category}</span>` : '')}
+          <img class="product-card-img" src="${escapeHtml(safeUrl(mainImgUrl))}" alt="${escapeHtml(product.name)}" loading="lazy">
+          ${images[1] ? `<img class="product-card-img-alt" src="${escapeHtml(safeUrl(images[1]))}" alt="" aria-hidden="true" loading="lazy">` : ''}
+          ${isSoldOut ? `<span class="product-card-badge-soldout">Esgotado</span>` : (product.category ? `<span class="product-card-category-badge">${escapeHtml(product.category)}</span>` : '')}
         </div>
         <div class="product-card-content">
-          <h2 class="product-card-title">${product.name}</h2>
-          <p class="product-card-desc">${stripHtml(product.description || '')}</p>
+          <h2 class="product-card-title">${escapeHtml(product.name)}</h2>
+          <p class="product-card-desc">${escapeHtml(stripHtml(product.description || ''))}</p>
           ${sizesPreviewHtml}
           <div class="product-card-footer">
             <div class="product-card-pricing-block">
@@ -485,9 +568,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const str = String(rawDesc).trim();
     if (/<[a-z][\s\S]*>/i.test(str)) {
-      return str;
+      return sanitizeRichHtml(str);
     }
-    return str.split(/\r?\n\r?\n/).map(p => `<p style="margin-bottom: 0.65rem;">${p.replace(/\r?\n/g, '<br>')}</p>`).join('');
+    return str.split(/\r?\n\r?\n/).map(p => `<p style="margin-bottom: 0.65rem;">${escapeHtml(p).replace(/\r?\n/g, '<br>')}</p>`).join('');
   }
 
   /**
@@ -533,7 +616,7 @@ document.addEventListener('DOMContentLoaded', () => {
       images.forEach((imgUrl, idx) => {
         const thumb = document.createElement('div');
         thumb.className = `modal-thumb ${idx === 0 ? 'active' : ''}`;
-        thumb.innerHTML = `<img src="${imgUrl}" alt="Foto ${idx + 1} de ${product.name}">`;
+        thumb.innerHTML = `<img src="${escapeHtml(safeUrl(imgUrl))}" alt="Foto ${idx + 1} de ${escapeHtml(product.name)}">`;
         
         thumb.addEventListener('click', () => {
           modalThumbnails.querySelectorAll('.modal-thumb').forEach(t => t.classList.remove('active'));
@@ -626,7 +709,9 @@ document.addEventListener('DOMContentLoaded', () => {
       const freshCartBtn = btnAddToCart.cloneNode(true);
       btnAddToCart.parentNode.replaceChild(freshCartBtn, btnAddToCart);
 
-      const isRing = (product.category && product.category.toLowerCase().includes('an')) || allSizesEntries.length > 0;
+      // Antes: category.includes('an') marcava "Gargantilhas", "Pingentes" etc. como anel e,
+      // sem aros cadastrados, a peça aparecia como ESGOTADA mesmo com estoque.
+      const isRing = allSizesEntries.length > 0;
       const isProductSoldOut = isRing ? (availableSizes.length === 0) : (totalStockCount <= 0);
 
       if (isProductSoldOut) {
@@ -715,7 +800,7 @@ document.addEventListener('DOMContentLoaded', () => {
         currentProductGallery.forEach((imgUrl, idx) => {
           const thumb = document.createElement('div');
           thumb.className = `lightbox-thumb ${idx === currentGalleryIndex ? 'active' : ''}`;
-          thumb.innerHTML = `<img src="${imgUrl}" alt="Miniatura ${idx + 1}">`;
+          thumb.innerHTML = `<img src="${escapeHtml(safeUrl(imgUrl))}" alt="Miniatura ${idx + 1}">`;
           thumb.addEventListener('click', (e) => {
             e.stopPropagation();
             currentGalleryIndex = idx;
@@ -898,7 +983,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Botão resetar busca
-  resetFilterBtn.addEventListener('click', () => {
+  if (resetFilterBtn) resetFilterBtn.addEventListener('click', () => {
     currentCategory = 'todas';
     searchTerm = '';
     searchInput.value = '';
@@ -910,6 +995,9 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
 
+
+  const sortSelectEl = document.getElementById('catalog-sort');
+  if (sortSelectEl) sortSelectEl.addEventListener('change', renderCatalog);
 
   // Escuta atualizações de estoque (ex: pedidos realizados na sacola)
   window.addEventListener('soleria-stock-updated', () => {

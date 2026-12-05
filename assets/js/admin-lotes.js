@@ -174,7 +174,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (error) {
         if (error.code === '42P01') {
           console.warn('Tabela vendors ainda não criada no Supabase.');
-          showToast('Execute o script SQL "supabase_lotes_fornecedores.sql" no Supabase.', 'error', 6000);
+          showToast('Execute o script SQL "schema_atualizacao_loja_existente.sql" no Supabase.', 'error', 6000);
         } else {
           console.warn('Erro ao carregar fornecedores:', error);
         }

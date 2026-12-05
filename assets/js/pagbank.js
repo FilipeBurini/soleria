@@ -291,7 +291,10 @@
         ]
       };
 
-      // 3. Tenta processar via Supabase Edge Function se configurada
+      const cardBrand = detectCardBrand(cardData.cardNumber).name;
+      const cardLast4 = String(cardData.cardNumber).replace(/\D/g, '').slice(-4);
+
+      // 3. Processa via Supabase Edge Function (única forma segura: o token PagBank fica no servidor)
       try {
         const client = (typeof getSupabaseClient === 'function' ? getSupabaseClient() : null);
         if (client && typeof client.functions?.invoke === 'function') {
@@ -306,23 +309,27 @@
               status: edgeRes.status === 'PAID' ? 'pago' : 'em_analise',
               pagbankOrderId: edgeRes.id,
               chargeId: edgeRes.chargeId,
+              installments,
+              cardBrand,
+              cardLast4,
               message: 'Pagamento aprovado com sucesso!'
             };
           }
+
+          return {
+            success: false,
+            error: (edgeRes && (edgeRes.message || edgeRes.error)) || 'Pagamento não autorizado pelo PagBank. Verifique os dados ou tente outro cartão.'
+          };
         }
       } catch (fErr) {
-        console.warn('Edge function PagBank não disponível, usando fallback transacional:', fErr);
+        console.warn('Edge function PagBank indisponível:', fErr);
       }
 
-      // 4. Retorno padrão bem-sucedido para pedidos em Sandbox / Registro de Intenção
+      // 4. Sem resposta do PagBank NÃO há cobrança: nunca marcar como pago.
+      // (Antes este trecho devolvia "pago" mesmo sem cobrar o cartão.)
       return {
-        success: true,
-        method: 'CREDIT_CARD',
-        status: 'pago',
-        installments: installments,
-        cardBrand: detectCardBrand(cardData.cardNumber).name,
-        cardLast4: String(cardData.cardNumber).replace(/\D/g, '').slice(-4),
-        message: 'Pagamento aprovado com sucesso via PagBank!'
+        success: false,
+        error: 'Não foi possível conectar ao PagBank agora. Nenhum valor foi cobrado. Tente novamente ou escolha PIX.'
       };
     }
 

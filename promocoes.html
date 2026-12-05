@@ -25,56 +25,74 @@
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Urbanist:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400;1,500&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Montserrat:wght@300;400;500;600;700&family=Urbanist:wght@400;500;600&display=swap" rel="stylesheet">
   
   <!-- Bootloader White-Label / Multi-Tenant -->
   <script src="assets/js/tenant-config.js"></script>
 
   <!-- Estilos Compartilhados -->
-  <link rel="stylesheet" href="assets/css/style.css?v=4.7">
+  <link rel="stylesheet" href="assets/css/style.css?v=4.8">
+  <link rel="stylesheet" href="assets/css/modern.css?v=1.4">
   
   <!-- Supabase CDN -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
-<body>
+<body class="mx">
+  <a href="#conteudo" class="mx-skip">Pular para o conteúdo</a>
 
-  <!-- Header Público -->
-  <header class="site-header">
-    <div class="container header-top">
-      <div class="header-brand">
-        <a href="/" class="header-brand-link" title="Soléria — Joias que contam sua luz">
-          <img src="assets/images/logo-simbolo.png" alt="Símbolo Soléria" class="header-brand-symbol">
-          <div>
-            <span class="brand-title">Soléria</span>
-            <span class="brand-subtitle">Semijoias que contam sua luz</span>
-          </div>
+  <!-- Barra de anúncios -->
+  <div class="mx-announce" aria-label="Benefícios">
+    <div class="mx-announce-track">
+      <span>Banhadas a Ouro 18k</span>
+      <span>Frete cortesia acima de R$ 350</span>
+      <span>Até 6x sem juros</span>
+      <span>Hipoalergênicas</span>
+      <span>Atendimento personalizado</span>
+      <span>Banhadas a Ouro 18k</span>
+      <span>Frete cortesia acima de R$ 350</span>
+      <span>Até 6x sem juros</span>
+      <span>Hipoalergênicas</span>
+      <span>Atendimento personalizado</span>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="mx-header" id="mx-header">
+    <div class="mx-container mx-header-inner">
+      <button type="button" class="mx-icon-btn mx-menu-toggle" id="mx-menu-toggle" aria-label="Abrir menu" aria-expanded="false" aria-controls="mx-nav">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="4" y1="8" x2="20" y2="8"/><line x1="4" y1="16" x2="20" y2="16"/></svg>
+      </button>
+
+      <a href="/" class="mx-brand header-brand-link" title="Soléria — Joias que contam sua luz">
+        <img src="assets/images/logo-simbolo.png" alt="Símbolo Soléria" class="header-brand-symbol">
+        <div>
+          <span class="brand-title">Soléria</span>
+          <span class="brand-subtitle">Semijoias que contam sua luz</span>
+        </div>
+      </a>
+
+      <nav class="mx-nav" id="mx-nav" aria-label="Principal">
+        <a href="index.html#colecoes">Coleções</a>
+        <a href="promocoes.html" class="mx-nav-promo is-active" aria-current="page">Promoções</a>
+        <a href="rastreio.html">Rastrear pedido</a>
+        <a href="index.html#cuidados">Cuidados</a>
+      </nav>
+
+      <div class="mx-actions">
+        <a href="minha-conta.html" class="mx-icon-btn" id="nav-customer-account" title="Minha Conta">👤 Minha Conta</a>
+        <a href="admin.html" class="mx-icon-btn mx-admin-link" title="Área Interna (equipe)" aria-label="Área Interna">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
         </a>
-      </div>
-
-      <nav class="header-nav">
-        <a href="/" class="nav-link">Coleções</a>
-        <a href="promocoes.html" class="nav-link active promo-link">🔥 Promoções</a>
-        <a href="rastreio.html" class="nav-link">Acompanhar Pedido</a>
-        <a href="minha-conta.html" class="nav-link" id="nav-customer-account">Minha Conta</a>
-        <button type="button" class="header-cart-btn" id="btn-open-cart" title="Ver Sacola de Compras">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
-            <line x1="3" y1="6" x2="21" y2="6"></line>
-            <path d="M16 10a4 4 0 0 1-8 0"></path>
-          </svg>
-          <span>Sacola</span>
+        <button type="button" class="mx-icon-btn mx-cart-btn header-cart-btn" id="btn-open-cart" title="Ver Sacola de Compras" aria-label="Abrir sacola">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          <span class="mx-label">Sacola</span>
           <span class="header-cart-badge">0</span>
         </button>
-        <a href="admin.html" class="btn-header-admin" title="Acesso Restrito à Equipe">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-          </svg>
-          Área Interna
-        </a>
-      </nav>
+      </div>
     </div>
   </header>
+
+
 
   <!-- Barra de Administrador Ativo no Catálogo (Exibida dinamicamente se logado) -->
   <div id="catalog-admin-bar" class="catalog-admin-bar" style="display: none;">
@@ -89,42 +107,37 @@
     </div>
   </div>
 
-  <!-- Hero Section Especial de Promoções -->
-  <section class="catalog-hero container promo-hero-section">
-    <div class="hero-emblem-wrap">
-      <img src="assets/images/logo-simbolo.png" alt="Soléria Emblema" class="hero-emblem-img">
-    </div>
-    <span class="promo-hero-badge">✦ Ofertas Especiais & Peças Selecionadas ✦</span>
-    <h1 class="catalog-hero-title">Oportunidades Únicas de Brilhar</h1>
-    <p class="catalog-hero-desc">
-      Uma curadoria especial de semijoias finas banhadas a Ouro 18k e Prata 925 com descontos exclusivos por tempo limitado. Peças selecionadas diretamente do nosso acervo.
-    </p>
-    <div style="margin-top: 1rem;">
-      <span id="promo-count-chip" style="font-size: 0.8rem; font-weight: 600; color: var(--brand-terracotta); background: #FAF3EF; padding: 0.4rem 0.95rem; border-radius: 999px; border: 1px solid var(--brand-terracotta-border);">
-        Carregando joias em promoção...
-      </span>
+  <main id="conteudo">
+  <!-- Hero de Promoções -->
+  <section class="mx-page-hero mx-page-hero--promo catalog-hero promo-hero-section">
+    <div class="mx-container">
+      <span class="catalog-hero-eyebrow">Ofertas especiais · Peças selecionadas</span>
+      <h1 class="catalog-hero-title">Oportunidades únicas de <em>brilhar</em></h1>
+      <p class="catalog-hero-desc">
+        Uma curadoria especial de semijoias finas banhadas a Ouro 18k e Prata 925 com descontos exclusivos por tempo limitado. Peças selecionadas diretamente do nosso acervo.
+      </p>
+      <span id="promo-count-chip" class="mx-chip">Carregando joias em promoção...</span>
     </div>
   </section>
 
-  <!-- Barra de Filtros e Busca -->
-  <section class="container filter-bar-wrapper" id="promocoes-filtro">
-    <div class="filter-search-container">
-      <svg class="filter-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="11" cy="11" r="8"></circle>
-        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-      </svg>
-      <input type="text" id="catalog-search" class="filter-search-input" placeholder="Buscar entre as peças em promoção...">
-    </div>
+  <section class="mx-catalog mx-catalog--tight" aria-label="Peças em promoção">
+    <div class="mx-container">
+      <div class="mx-toolbar" id="promocoes-filtro">
+        <div class="mx-toolbar-row">
+          <div class="mx-search">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="search" id="catalog-search" class="filter-search-input" placeholder="Buscar entre as peças em promoção..." aria-label="Buscar peças em promoção" autocomplete="off">
+          </div>
+        </div>
+        <div class="category-pills" id="category-filters" role="toolbar" aria-label="Categorias">
+          <button class="category-pill active" data-category="todas">Todas as Promoções</button>
+        </div>
+      </div>
 
-    <div class="category-pills" id="category-filters">
-      <button class="category-pill active" data-category="todas">Todas as Promoções</button>
-      <!-- Categorias adicionais injetadas dinamicamente via JS -->
-    </div>
-  </section>
-
-  <!-- Grid de Produtos em Promoção -->
-  <main class="container">
-    <div id="loading-spinner" class="spinner"></div>
+      <!-- Grid de Produtos em Promoção -->
+      <div id="loading-spinner" class="spinner" aria-label="Carregando peças">
+        <div class="mx-skel"></div><div class="mx-skel"></div><div class="mx-skel"></div><div class="mx-skel"></div>
+      </div>
 
     <div class="product-grid" id="product-grid" style="display: none;">
       <!-- Cards de produtos promocionais injetados via promocoes.js -->
@@ -135,10 +148,12 @@
       <div class="empty-state-icon">🏷️</div>
       <h3 class="empty-state-title">Nenhuma promoção encontrada</h3>
       <p class="empty-state-desc">No momento não há peças nesta categoria em promoção, ou o filtro de busca não retornou resultados. Confira todas as nossas joias disponíveis!</p>
-      <a href="/" class="btn-primary" style="display: inline-block; margin-top: 1rem; text-decoration: none;">
-        Ver Catálogo Completo &rarr;
+      <a href="index.html#colecoes" class="mx-btn mx-btn-primary" style="margin-top: 1.25rem;">
+        Ver catálogo completo
       </a>
     </div>
+    </div>
+  </section>
   </main>
 
   <!-- Modal de Detalhes do Produto -->
@@ -287,48 +302,52 @@
     </aside>
   </div>
 
-  <!-- Footer Público -->
+
+  <!-- Rodapé (classes mantidas para o tenant-config.js personalizar textos) -->
   <footer class="site-footer">
-    <div class="container footer-content">
-      <div class="footer-brand-col">
-        <div class="footer-logo">
-          <img src="assets/images/logo-simbolo.png" alt="Soléria" class="footer-logo-img">
-          <span class="footer-brand-name">Soléria</span>
+    <div class="mx-container">
+      <div class="footer-top">
+        <div>
+          <div class="footer-brand">
+            <img src="assets/images/logo-simbolo.png" alt="Soléria" class="footer-brand-logo-img">
+            <div>
+              <div class="brand-title">Soléria</div>
+              <div class="brand-subtitle">Semijoias que contam sua luz</div>
+            </div>
+          </div>
+          <p>Semijoias de alta qualidade banhadas a Ouro 18k com acabamento refinado de joia. Confeccionadas sob rígidos padrões para clientes que valorizam sofisticação, brilho duradouro e conforto hipoalergênico.</p>
         </div>
-        <p class="footer-desc" id="footer-about-text">
-          Semijoias que celebram a sua luz própria através do brilho e da sofisticação. Peças com padrão de alta joalheria feitas para durar.
-        </p>
+        <nav class="mx-footer-col" aria-label="Loja">
+          <h4>Loja</h4>
+          <a href="index.html#colecoes">Coleções</a>
+          <a href="promocoes.html">Promoções</a>
+          <a href="index.html#cuidados">Cuidados com as joias</a>
+        </nav>
+        <nav class="mx-footer-col" aria-label="Atendimento">
+          <h4>Atendimento</h4>
+          <a href="rastreio.html">Acompanhar pedido</a>
+          <a href="minha-conta.html">Minha conta</a>
+          <a href="#" class="js-whatsapp-link" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+        </nav>
       </div>
-
-      <div class="footer-links-col">
-        <h4 class="footer-col-title">Navegação</h4>
-        <ul class="footer-links-list">
-          <li><a href="/">Todas as Coleções</a></li>
-          <li><a href="promocoes.html" style="color: var(--brand-terracotta); font-weight: 700;">🔥 Promoções</a></li>
-          <li><a href="rastreio.html">Acompanhar Pedido</a></li>
-          <li><a href="minha-conta.html">Minha Conta</a></li>
-          <li><a href="admin.html">Área do Gestor</a></li>
-        </ul>
+      <div class="footer-bottom">
+        <span>&copy; <span id="current-year"></span> Soléria. Todos os direitos reservados.</span>
+        <span>Atendimento Personalizado com a Carla</span>
       </div>
-
-      <div class="footer-security-col">
-        <h4 class="footer-col-title">Atendimento & Garantia</h4>
-        <p class="footer-guarantee-text">
-          ✦ Banho Hipoalergênico<br>
-          ✦ Verniz Italiano Protetor<br>
-          ✦ Garantia de 1 ano no acabamento
-        </p>
-      </div>
-    </div>
-
-    <div class="container footer-bottom">
-      <p>&copy; 2026 Soléria Semijoias. Todos os direitos reservados.</p>
     </div>
   </footer>
 
+  <!-- WhatsApp flutuante -->
+  <a href="#" class="mx-fab js-whatsapp-link" id="mx-fab-whatsapp" target="_blank" rel="noopener noreferrer" aria-label="Falar no WhatsApp">
+    <svg viewBox="0 0 24 24"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2m4.53 13.3c-.25-.13-1.47-.72-1.7-.81-.23-.08-.39-.13-.56.13-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.13-1.06-.39-2.02-1.25-.75-.67-1.26-1.5-1.4-1.75-.15-.25-.02-.39.11-.51.11-.11.25-.29.38-.44.12-.14.17-.25.25-.42.08-.17.04-.31-.02-.44-.06-.13-.56-1.34-.76-1.84-.2-.48-.4-.42-.56-.43h-.47c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1 0 1.24.9 2.44 1.03 2.61.13.17 1.78 2.71 4.3 3.8 2.53 1.09 2.53.73 2.99.69.45-.05 1.47-.6 1.68-1.18.21-.59.21-1.09.15-1.19-.06-.1-.23-.17-.48-.29z"/></svg>
+  </a>
+
   <!-- Scripts -->
-  <script src="assets/js/supabase.js?v=6.5"></script>
-  <script src="assets/js/carrinho.js?v=6.5"></script>
-  <script src="assets/js/promocoes.js?v=6.6"></script>
+  <script src="assets/js/supabase.js?v=6.2"></script>
+  <script src="assets/js/cliente.js?v=6.1"></script>
+  <script src="assets/js/pagbank.js?v=6.2"></script>
+  <script src="assets/js/carrinho.js?v=6.2"></script>
+  <script src="assets/js/promocoes.js?v=6.7"></script>
+  <script src="assets/js/layout.js?v=1.0"></script>
 </body>
 </html>

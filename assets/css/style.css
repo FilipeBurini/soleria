@@ -1953,6 +1953,10 @@ body > main.container {
   border-left-color: #28a745;
 }
 
+.toast.toast-warning {
+  border-left-color: #f0a020;
+}
+
 @keyframes toastIn {
   from {
     transform: translateY(16px);
@@ -6029,3 +6033,6 @@ body > main.container {
 
 
 
+
+/* 2a foto do card (exibida no hover apenas no layout moderno: modern.css) */
+.product-card-img-alt { display: none; }

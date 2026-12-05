@@ -16,8 +16,8 @@ yarn-debug.log*
 *.swo
 
 # Arquivos de Teste Local (Não subir para o Git)
-preview-fontes.html
-teste-fontes.html
-assets/images/preview-sample.jpg
+.claude/
+preview-*.html
+teste-*.html
 
 

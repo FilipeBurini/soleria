@@ -1066,7 +1066,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           console.warn('REST POST produtos retornou erro:', postRes.status, errBody);
           // Se for erro de RLS (42501), lança mensagem detalhada
           if (errBody.includes('42501') || errBody.includes('violates row-level security')) {
-            throw new Error('Permissão negada (RLS). Execute o script "supabase_fix_products_permissions.sql" no SQL Editor do Supabase ou faça login no painel.');
+            throw new Error('Permissão negada (RLS). Execute o script "schema_atualizacao_loja_existente.sql" no SQL Editor do Supabase ou faça login no painel.');
           }
           if (errBody.includes('duplicate key') || errBody.includes('products_sku_key')) {
             throw new Error(`O código SKU "${sku}" já está em uso por outro produto. Por favor, altere o SKU.`);
@@ -1090,7 +1090,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
           if (insertErr) {
             if (insertErr.code === '42501' || (insertErr.message && insertErr.message.includes('row-level security'))) {
-              throw new Error('Permissão negada (RLS). Execute o script "supabase_fix_products_permissions.sql" no SQL Editor do Supabase.');
+              throw new Error('Permissão negada (RLS). Execute o script "schema_atualizacao_loja_existente.sql" no SQL Editor do Supabase.');
             }
             if (insertErr.code === '23505' || (insertErr.message && insertErr.message.includes('duplicate key'))) {
               throw new Error(`O código SKU "${sku}" já está em uso por outro produto.`);

@@ -1,0 +1,250 @@
+/* ==========================================================================
+   SOLÉRIA — PAINEL ADMINISTRATIVO NO MODELO MODERNO
+   Carregado DEPOIS de style.css em todas as páginas admin-*.html e admin.html.
+   Só altera aparência: nenhum ID/classe usado pelo JavaScript foi renomeado.
+   Usa as variáveis de cor da loja (--brand-terracotta, --gold-primary),
+   então as cores white-label continuam valendo no painel.
+   ========================================================================== */
+
+body.mx-admin {
+  --mx-ink: #1B1714;
+  --mx-ink-soft: #3A322C;
+  --mx-ivory: #FBF8F3;
+  --mx-sand: #F3ECE3;
+  --mx-line: rgba(27, 23, 20, 0.09);
+  --mx-radius: 18px;
+  --mx-shadow: 0 1px 2px rgba(27, 23, 20, 0.04), 0 8px 28px rgba(27, 23, 20, 0.06);
+  --mx-shadow-lg: 0 24px 60px rgba(27, 23, 20, 0.16);
+  --mx-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+
+  background: var(--mx-ivory);
+  color: var(--mx-ink);
+  font-family: var(--font-sans);
+}
+
+body.mx-admin :focus-visible {
+  outline: 2px solid var(--brand-terracotta);
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   Cabeçalho escuro (mesmo tom do rodapé público)
+   -------------------------------------------------------------------------- */
+body.mx-admin .admin-header {
+  background: rgba(22, 18, 15, 0.94);
+  backdrop-filter: saturate(160%) blur(14px);
+  -webkit-backdrop-filter: saturate(160%) blur(14px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+}
+body.mx-admin .admin-logo-icon { width: 30px; height: 30px; }
+body.mx-admin .admin-header-brand .brand-title {
+  font-weight: 500;
+  letter-spacing: 0.24em !important;
+}
+body.mx-admin .admin-user-email { color: #A69C90; }
+body.mx-admin .btn-logout {
+  border-radius: 999px;
+  padding: 0.45rem 1.05rem;
+  border-color: rgba(255, 255, 255, 0.18);
+}
+body.mx-admin .admin-nav {
+  gap: 0.3rem;
+  border-top-color: rgba(255, 255, 255, 0.05);
+  padding-top: 0.5rem;
+}
+body.mx-admin .admin-nav-item {
+  border-radius: 999px;
+  padding: 0.55rem 1rem;
+  font-size: 0.76rem;
+  letter-spacing: 0.08em;
+  font-weight: 500;
+  color: #BDB2A4;
+}
+body.mx-admin .admin-nav-item:hover { color: #FBF8F3; background: rgba(255, 255, 255, 0.07); }
+body.mx-admin .admin-nav-item.active {
+  color: var(--mx-ink);
+  background: #FBF8F3;
+  border-color: #FBF8F3;
+  box-shadow: none;
+}
+body.mx-admin .admin-nav-item.active svg { color: var(--brand-terracotta); opacity: 1; }
+
+/* --------------------------------------------------------------------------
+   Cabeçalho das páginas
+   -------------------------------------------------------------------------- */
+body.mx-admin .admin-page-header { margin: 0.75rem 0 2rem; }
+body.mx-admin .admin-page-title {
+  font-size: clamp(1.9rem, 3.2vw, 2.6rem);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+  color: var(--mx-ink);
+}
+body.mx-admin .admin-page-subtitle { font-size: 0.88rem; margin-top: 0.4rem; }
+
+/* --------------------------------------------------------------------------
+   Cartões, métricas, tabelas e modais
+   -------------------------------------------------------------------------- */
+body.mx-admin .metric-card,
+body.mx-admin .dashboard-card,
+body.mx-admin .table-card,
+body.mx-admin .form-card,
+body.mx-admin .admin-card {
+  background: #fff;
+  border: 1px solid var(--mx-line);
+  border-radius: var(--mx-radius);
+  box-shadow: var(--mx-shadow);
+}
+body.mx-admin .metric-card {
+  padding: 1.4rem 1.5rem 1.3rem;
+  transition: transform 0.35s var(--mx-ease), box-shadow 0.35s var(--mx-ease);
+}
+body.mx-admin .metric-card:hover { transform: translateY(-3px); box-shadow: 0 14px 34px rgba(27, 23, 20, 0.09); }
+/* Faixa de destaque passa para o topo, mais discreta */
+body.mx-admin .metric-card::before {
+  width: 40px;
+  height: 3px;
+  top: 0;
+  left: 1.5rem;
+  border-radius: 0 0 3px 3px;
+}
+body.mx-admin .metric-card-label { font-size: 0.68rem; letter-spacing: 0.16em; color: var(--text-muted); }
+body.mx-admin .metric-card-value { font-size: 1.9rem; font-weight: 600; color: var(--mx-ink); }
+
+body.mx-admin .table-toolbar { border-bottom-color: var(--mx-line); }
+body.mx-admin .table-search-input {
+  border-radius: 999px;
+  height: 42px;
+  padding-left: 1.1rem;
+  border: 1px solid var(--mx-line);
+  background: var(--mx-ivory);
+}
+body.mx-admin .data-table th {
+  background: var(--mx-ivory);
+  font-size: 0.66rem;
+  letter-spacing: 0.14em;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--mx-line);
+}
+body.mx-admin .data-table td { border-bottom-color: rgba(27, 23, 20, 0.06); }
+body.mx-admin .data-table tbody tr { transition: background 0.2s; }
+body.mx-admin .data-table tbody tr:hover { background: #FCF8F2; }
+
+body.mx-admin .modal-window {
+  border: 0;
+  border-radius: calc(var(--mx-radius) + 4px);
+  box-shadow: var(--mx-shadow-lg);
+}
+body.mx-admin .modal-close-btn { border-radius: 50%; }
+
+/* --------------------------------------------------------------------------
+   Formulários
+   -------------------------------------------------------------------------- */
+body.mx-admin .form-label {
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--mx-ink-soft);
+}
+body.mx-admin .form-input,
+body.mx-admin .form-select,
+body.mx-admin .form-textarea {
+  border-radius: 12px;
+  border: 1px solid rgba(27, 23, 20, 0.14);
+  background-color: #fff;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+body.mx-admin .form-input,
+body.mx-admin .form-select { min-height: 44px; }
+body.mx-admin .form-input:focus,
+body.mx-admin .form-select:focus,
+body.mx-admin .form-textarea:focus {
+  outline: none;
+  border-color: var(--brand-terracotta);
+  box-shadow: 0 0 0 4px var(--brand-terracotta-glow);
+}
+body.mx-admin .form-section-title {
+  font-family: var(--font-serif);
+  font-size: 1.45rem;
+  font-weight: 500;
+  color: var(--mx-ink);
+}
+
+/* --------------------------------------------------------------------------
+   Botões
+   -------------------------------------------------------------------------- */
+body.mx-admin .btn-primary {
+  border-radius: 999px;
+  background: var(--mx-ink);
+  border-color: var(--mx-ink);
+  min-height: 44px;
+  padding: 0.7rem 1.5rem;
+}
+body.mx-admin .btn-primary:hover:not(:disabled) {
+  background: var(--brand-terracotta);
+  border-color: var(--brand-terracotta);
+  box-shadow: 0 10px 24px rgba(171, 83, 50, 0.28);
+}
+body.mx-admin .btn-secondary,
+body.mx-admin .btn-secondary-action,
+body.mx-admin .admin-price-chip-btn {
+  border-radius: 999px;
+}
+body.mx-admin .btn-secondary-action {
+  border: 1px solid rgba(27, 23, 20, 0.16);
+  background: #fff;
+}
+body.mx-admin .btn-secondary-action:hover { border-color: var(--mx-ink); }
+
+/* --------------------------------------------------------------------------
+   Abas internas e estados vazios
+   -------------------------------------------------------------------------- */
+body.mx-admin .admin-tab-btn,
+body.mx-admin .tab-btn { border-radius: 999px; }
+body.mx-admin .empty-state {
+  border-radius: var(--mx-radius);
+  border: 1px dashed rgba(27, 23, 20, 0.15);
+  background: #fff;
+}
+body.mx-admin .empty-state-title { font-family: var(--font-serif); font-weight: 400; font-size: 1.6rem; }
+
+/* --------------------------------------------------------------------------
+   Tela de login do painel (admin.html)
+   -------------------------------------------------------------------------- */
+body.mx-admin .auth-wrapper {
+  min-height: 100vh;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 85% 10%, rgba(197, 164, 101, 0.28), transparent 45%),
+    radial-gradient(circle at 10% 90%, rgba(171, 83, 50, 0.14), transparent 45%),
+    var(--mx-ivory);
+}
+body.mx-admin .auth-card {
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 26px;
+  padding: 3rem 2.5rem 2.5rem;
+  box-shadow: var(--mx-shadow-lg);
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+body.mx-admin .auth-card::before { height: 3px; left: 30%; right: 30%; border-radius: 0 0 3px 3px; }
+body.mx-admin .auth-title { font-weight: 400; font-size: 2rem; }
+body.mx-admin .auth-card .form-input { height: 50px; }
+body.mx-admin .auth-card .btn-primary { height: 52px; letter-spacing: 0.12em; }
+
+/* Toasts */
+body.mx-admin .toast { border-radius: 14px; }
+
+@media (prefers-reduced-motion: reduce) {
+  body.mx-admin *, body.mx-admin *::before, body.mx-admin *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

@@ -7,6 +7,40 @@
  */
 
 document.addEventListener('DOMContentLoaded', () => {
+  // Escapa texto vindo do banco antes de inserir em HTML (evita XSS e layout quebrado)
+  function escapeHtml(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function safeUrl(url) {
+    const u = String(url || '').trim();
+    if (/^(https?:)?\/\//i.test(u) || /^data:image\//i.test(u) || /^[\w./-]+$/.test(u)) return u;
+    return '';
+  }
+  // Mantém só as tags do editor rich text (negrito, itálico, listas, subtítulos)
+  function sanitizeRichHtml(html) {
+    const allowed = new Set(['P', 'BR', 'B', 'STRONG', 'I', 'EM', 'U', 'UL', 'OL', 'LI', 'H2', 'H3', 'H4', 'SPAN', 'DIV', 'BLOCKQUOTE']);
+    const tpl = document.createElement('template');
+    tpl.innerHTML = String(html);
+    const walk = (node) => {
+      Array.from(node.childNodes).forEach(child => {
+        if (child.nodeType === 1) {
+          if (!allowed.has(child.tagName)) {
+            if (['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED'].includes(child.tagName)) { child.remove(); return; }
+            child.replaceWith(document.createTextNode(child.textContent || ''));
+            return;
+          }
+          Array.from(child.attributes).forEach(attr => child.removeAttribute(attr.name));
+          walk(child);
+        } else if (child.nodeType !== 3) {
+          child.remove();
+        }
+      });
+    };
+    walk(tpl.content);
+    return tpl.innerHTML;
+  }
   // Elementos DOM do Catálogo de Promoções
   const grid = document.getElementById('product-grid');
   const spinner = document.getElementById('loading-spinner');
@@ -338,8 +372,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
       card.innerHTML = `
         <div class="product-card-image-box">
-          <img class="product-card-img" src="${mainImgUrl}" alt="${product.name}" loading="lazy" onerror="this.src='assets/images/logo-simbolo.png'">
-          ${isSoldOut ? `<span class="product-card-badge-soldout">Esgotado</span>` : (product.category ? `<span class="product-card-category-badge badge-top-left">${product.category}</span>` : '')}
+          <img class="product-card-img" src="${escapeHtml(safeUrl(mainImgUrl))}" alt="${escapeHtml(product.name)}" loading="lazy" onerror="this.src='assets/images/logo-simbolo.png'">
+          ${isSoldOut ? `<span class="product-card-badge-soldout">Esgotado</span>` : (product.category ? `<span class="product-card-category-badge badge-top-left">${escapeHtml(product.category)}</span>` : '')}
           ${promo.hasDiscount && !isSoldOut ? `<span class="product-card-discount-badge">-${promo.discountPct}% OFF</span>` : '<span class="product-card-discount-badge">OFERTA</span>'}
           
           <!-- TARJA ESPECÍFICA DE PROMOÇÃO NA BASE DA FOTO -->
@@ -360,8 +394,8 @@ document.addEventListener('DOMContentLoaded', () => {
               🛡️ Custo da peça: <strong>${formatBRL(product.product_cost)}</strong> · Margem: <strong>${formatBRL(promo.salePrice - Number(product.product_cost))}</strong>
             </div>
           ` : ''}
-          <h2 class="product-card-title">${product.name}</h2>
-          <p class="product-card-desc">${stripHtml(product.description || '')}</p>
+          <h2 class="product-card-title">${escapeHtml(product.name)}</h2>
+          <p class="product-card-desc">${escapeHtml(stripHtml(product.description || ''))}</p>
           ${sizesPreviewHtml}
           <div class="product-card-footer">
             <div class="product-card-pricing-block">
@@ -405,9 +439,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const str = String(rawDesc).trim();
     if (/<[a-z][\s\S]*>/i.test(str)) {
-      return str;
+      return sanitizeRichHtml(str);
     }
-    return str.split(/\r?\n\r?\n/).map(p => `<p style="margin-bottom: 0.65rem;">${p.replace(/\r?\n/g, '<br>')}</p>`).join('');
+    return str.split(/\r?\n\r?\n/).map(p => `<p style="margin-bottom: 0.65rem;">${escapeHtml(p).replace(/\r?\n/g, '<br>')}</p>`).join('');
   }
 
   /**
@@ -469,7 +503,7 @@ document.addEventListener('DOMContentLoaded', () => {
         images.forEach((imgUrl, idx) => {
           const thumb = document.createElement('div');
           thumb.className = `modal-thumb ${idx === 0 ? 'active' : ''}`;
-          thumb.innerHTML = `<img src="${imgUrl}" alt="Foto ${idx + 1} de ${product.name}">`;
+          thumb.innerHTML = `<img src="${escapeHtml(safeUrl(imgUrl))}" alt="Foto ${idx + 1} de ${escapeHtml(product.name)}">`;
           
           thumb.addEventListener('click', () => {
             modalThumbnails.querySelectorAll('.modal-thumb').forEach(t => t.classList.remove('active'));
@@ -564,7 +598,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const freshCartBtn = btnAddToCart.cloneNode(true);
       btnAddToCart.parentNode.replaceChild(freshCartBtn, btnAddToCart);
 
-      const isRing = (product.category && product.category.toLowerCase().includes('an')) || allSizesEntries.length > 0;
+      // Só é anel quando há aros cadastrados (antes 'Gargantilhas' etc. viravam anel e apareciam esgotadas)
+      const isRing = allSizesEntries.length > 0;
       const isProductSoldOut = isRing ? (availableSizes.length === 0) : (totalStockCount <= 0);
 
       if (isProductSoldOut) {
@@ -663,7 +698,7 @@ document.addEventListener('DOMContentLoaded', () => {
         currentProductGallery.forEach((imgUrl, idx) => {
           const thumb = document.createElement('div');
           thumb.className = `lightbox-thumb ${idx === currentGalleryIndex ? 'active' : ''}`;
-          thumb.innerHTML = `<img src="${imgUrl}" alt="Miniatura ${idx + 1}">`;
+          thumb.innerHTML = `<img src="${escapeHtml(safeUrl(imgUrl))}" alt="Miniatura ${idx + 1}">`;
           thumb.addEventListener('click', (e) => {
             e.stopPropagation();
             currentGalleryIndex = idx;

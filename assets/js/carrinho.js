@@ -39,9 +39,42 @@
     return (Number(val) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   }
 
+  /**
+   * Gera o protocolo do pedido. Mantém o prefixo "SOL-" (compatível com rastreio e painel),
+   * mas usa 8 dígitos (relógio + aleatório) para evitar colisão com a coluna UNIQUE order_number.
+   * Antes eram só 5 dígitos aleatórios: uma colisão fazia o INSERT falhar e o pedido ficava só no navegador.
+   */
   function generateOrderNumber() {
-    const random = Math.floor(10000 + Math.random() * 90000);
-    return `SOL-${random}`;
+    const timePart = String(Date.now() % 100000).padStart(5, '0');
+    const randPart = String(Math.floor(Math.random() * 1000)).padStart(3, '0');
+    return `SOL-${timePart}${randPart}`;
+  }
+
+  function escapeHtml(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  /**
+   * Primeira imagem do produto (aceita Array, string JSON '["url"]' ou URL avulsa)
+   */
+  function getFirstImage(images) {
+    if (Array.isArray(images)) return images.find(Boolean) || '';
+    if (typeof images === 'string' && images.trim()) {
+      const s = images.trim();
+      if (s.startsWith('[')) {
+        try {
+          const parsed = JSON.parse(s);
+          if (Array.isArray(parsed)) return parsed.find(Boolean) || '';
+        } catch (e) {}
+      }
+      return s.split(/[\n,]/)[0].trim();
+    }
+    return '';
   }
 
   // ==========================================================================
@@ -159,9 +192,16 @@
         });
         if (!error && data) {
           result = data;
+        } else if (error) {
+          console.warn('Falha ao validar cupom via RPC:', error);
         }
       } catch (e) {
-        console.warn('Falha ao validar via RPC Supabase, usando contingência local:', e);
+        console.warn('Falha ao validar via RPC Supabase:', e);
+      }
+      // Com banco conectado, a validação é SEMPRE do banco. Antes, qualquer falha no RPC
+      // liberava os cupons fixos do código (ex: SOLERIA50) em todas as lojas white-label.
+      if (!result) {
+        result = { valid: false, message: 'Não foi possível validar o cupom agora. Tente novamente.' };
       }
     }
 
@@ -220,10 +260,24 @@
   }
 
 
+  /**
+   * Lê os aros do produto ignorando metadados internos (_is_promo, _promo_original_price...).
+   * Antes esses metadados entravam na soma do estoque: um "_promo_original_price: 129.9"
+   * fazia uma peça ESGOTADA parecer ter 129 unidades na validação da sacola.
+   */
   function parseItemSizes(raw) {
-    if (!raw) return {};
-    if (typeof raw === 'object') return raw;
-    try { return JSON.parse(raw); } catch (e) { return {}; }
+    let obj = {};
+    if (!raw) return obj;
+    if (typeof raw === 'object' && !Array.isArray(raw)) obj = raw;
+    else if (typeof raw === 'string') {
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) obj = parsed;
+      } catch (e) { return {}; }
+    }
+    const clean = {};
+    Object.keys(obj).forEach(k => { if (!k.startsWith('_')) clean[k] = obj[k]; });
+    return clean;
   }
 
   function getProductAvailableStock(product, size = null) {
@@ -345,8 +399,7 @@
    */
   function addToCart(product, size = null, quantity = 1) {
     const price = Number(product.sale_price) || 0;
-    const images = Array.isArray(product.images) ? product.images : (typeof product.images === 'string' ? [product.images] : []);
-    const imgUrl = images[0] || 'assets/images/logo-simbolo.png';
+    const imgUrl = getFirstImage(product.images) || 'assets/images/logo-simbolo.png';
 
     const maxAvailable = getProductAvailableStock(product, size);
     if (maxAvailable <= 0) {
@@ -503,7 +556,7 @@
           <span>✦</span> Cupom de Desconto
         </div>
         <div style="display: flex; gap: 0.4rem; align-items: center;">
-          <input type="text" id="cart-coupon-input" class="form-input" placeholder="Ex: BEMVINDA10" value="${appliedCoupon ? appliedCoupon.code : ''}" ${appliedCoupon ? 'disabled' : ''} style="text-transform: uppercase; font-size: 0.78rem; padding: 0.4rem 0.6rem; letter-spacing: 0.05em; background: #fff;">
+          <input type="text" id="cart-coupon-input" class="form-input" placeholder="Ex: BEMVINDA10" value="${appliedCoupon ? escapeHtml(appliedCoupon.code) : ''}" ${appliedCoupon ? 'disabled' : ''} style="text-transform: uppercase; font-size: 0.78rem; padding: 0.4rem 0.6rem; letter-spacing: 0.05em; background: #fff;">
           ${appliedCoupon ? `
             <button type="button" class="btn-secondary-action" id="btn-remove-coupon" style="color: #dc2626; border-color: #fca5a5; font-size: 0.75rem; padding: 0.4rem 0.75rem; white-space: nowrap;">Remover</button>
           ` : `
@@ -745,10 +798,10 @@
       cart.forEach((item, idx) => {
         itemsHtml += `
           <div class="cart-item">
-            <img src="${item.image}" alt="${item.name}" class="cart-item-img" onerror="this.src='assets/images/logo-simbolo.png'">
+            <img src="${escapeHtml(getFirstImage(item.image) || 'assets/images/logo-simbolo.png')}" alt="${escapeHtml(item.name)}" class="cart-item-img" onerror="this.onerror=null;this.src='assets/images/logo-simbolo.png'">
             <div class="cart-item-info">
-              <div class="cart-item-name" title="${item.name}">${item.name}</div>
-              ${item.size ? `<span class="cart-item-aro-tag">💍 Aro ${item.size}</span>` : ''}
+              <div class="cart-item-name" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</div>
+              ${item.size ? `<span class="cart-item-aro-tag">💍 Aro ${escapeHtml(item.size)}</span>` : ''}
               <div class="cart-item-price">${formatMoney(item.price)}</div>
             </div>
             <div class="cart-item-controls">
@@ -1165,6 +1218,23 @@
           return;
         }
 
+        // Endereço obrigatório quando a opção é entrega (antes o pedido seguia sem CEP/rua)
+        if (selectedDelivery === 'entrega') {
+          const cepVal = (document.getElementById('order-cep')?.value || '').replace(/\D/g, '');
+          const streetVal = (document.getElementById('order-street')?.value || '').trim();
+          const numberVal = (document.getElementById('order-number')?.value || '').trim();
+          if (cepVal.length !== 8) {
+            showToast('Informe o CEP de entrega (8 dígitos) ou escolha Retirada.', 'warning');
+            document.getElementById('order-cep')?.focus();
+            return;
+          }
+          if (!streetVal || !numberVal) {
+            showToast('Informe a rua e o número para entrega.', 'warning');
+            document.getElementById(!streetVal ? 'order-street' : 'order-number')?.focus();
+            return;
+          }
+        }
+
         const isPagBankActive = Boolean(window.SoleriaPagBank && window.SoleriaPagBank.config && window.SoleriaPagBank.config.enabled);
         const activePaymentMethod = isPagBankActive ? selectedPaymentMethod : 'whatsapp';
 
@@ -1353,12 +1423,20 @@
             delete dbPayload.stock_reserved_in_db;
 
             let { data, error } = await client.from('orders').insert([dbPayload]).select();
-            
+
+            // Protocolo repetido (coluna UNIQUE): gera outro e tenta de novo, sem perder o pedido
+            for (let attempt = 0; attempt < 3 && error && (error.code === '23505' || /duplicate key|order_number/i.test(error.message || '')); attempt++) {
+              const newNumber = generateOrderNumber();
+              orderPayload.order_number = newNumber;
+              dbPayload.order_number = newNumber;
+              ({ data, error } = await client.from('orders').insert([dbPayload]).select());
+            }
+
             // Se o gatilho SQL recusou por falta de estoque atômico
             if (error && error.message && error.message.includes('ESTOQUE_INSUFICIENTE')) {
               stockExhaustedMsg = error.message.split('ESTOQUE_INSUFICIENTE:')[1]?.split('\n')[0]?.trim() || 'Estoque esgotado para um dos itens selecionados.';
               console.warn('Pedido recusado por falta de estoque no banco:', stockExhaustedMsg);
-            } else if (error && (error.message?.includes('payment_status') || error.message?.includes('pagbank_card') || error.message?.includes('column'))) {
+            } else if (error && (error.message?.includes('payment_status') || error.message?.includes('pagbank_card') || (error.message?.includes('column') && !/duplicate key/i.test(error.message)))) {
               // Fallback de compatibilidade caso as novas colunas ainda não tenham sido criadas no Supabase
               const fallbackPayload = { ...dbPayload };
               delete fallbackPayload.payment_status;
@@ -1417,6 +1495,11 @@
         }
 
         orderPayload.sync_pending = !dbInsertSuccess;
+        // Banco conectado mas a gravação falhou: avisa para a cliente enviar pelo WhatsApp
+        // (antes a tela dizia "Pedido Registrado" e a loja nunca recebia o pedido no painel)
+        if (!dbInsertSuccess && client && isSupabaseConfigured()) {
+          showToast('Não conseguimos registrar o pedido no sistema. Envie o pedido pelo botão do WhatsApp para garantir seu atendimento.', 'error', 9000);
+        }
         // Salva cópia de segurança em LocalStorage
         saveOrderLocally(orderPayload);
         cart = [];
@@ -1642,10 +1725,12 @@
     content.innerHTML = `
       <div class="order-success-icon">✓</div>
       <h2 style="font-family: var(--font-serif); font-size: 1.45rem; margin-bottom: 0.35rem; color: var(--text-primary);">
-        ${isCreditCard ? 'Pedido Confirmado & Pago!' : 'Pedido Registrado com Sucesso!'}
+        ${isCreditCard ? 'Pedido Confirmado & Pago!' : (order.sync_pending ? 'Falta só enviar pelo WhatsApp' : 'Pedido Registrado com Sucesso!')}
       </h2>
       <p style="font-size: 0.84rem; color: var(--text-secondary); max-width: 400px; margin: 0 auto;">
-        Olá, <strong>${order.customer_name}</strong>. Guarde o protocolo para rastrear a confecção e envio das suas peças.
+        Olá, <strong>${escapeHtml(order.customer_name)}</strong>. ${order.sync_pending
+          ? 'Houve uma instabilidade ao registrar no sistema. Toque no botão do WhatsApp abaixo para enviar seu pedido diretamente para nós.'
+          : 'Guarde o protocolo para rastrear a confecção e envio das suas peças.'}
       </p>
 
       <div class="order-number-banner" style="margin: 0.85rem 0;">
@@ -1813,7 +1898,7 @@
           Pague com PIX Instantâneo
         </h3>
         <p style="font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 0.65rem;">
-          Pedido <strong>${orderNum}</strong> • ${customerName}
+          Pedido <strong>${escapeHtml(orderNum)}</strong> • ${escapeHtml(customerName)}
         </p>
 
         <!-- Faixa de Valor a Pagar Compacta -->

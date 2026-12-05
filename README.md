@@ -67,199 +67,56 @@ O projeto **Soléria** foi desenvolvido com foco em performance extrema, elegân
 
 ```text
 soleria/
-├── index.html                   # Catálogo público para os clientes
-├── admin.html                   # Dashboard administrativo, KPIs e listagem de acervo
-├── admin-produto.html           # Cadastro e edição de produtos, aros e composição de custos
-├── admin-insumos.html           # Gestão de matérias-primas e insumos de produção
+├── index.html                    # Catálogo público (vitrine)
+├── promocoes.html                # Vitrine de peças em promoção
+├── rastreio.html                 # Acompanhamento de pedido sem login
+├── minha-conta.html              # Área da cliente (CPF + senha)
+├── admin.html                    # Login do painel + Dashboard 360° e estoque
+├── admin-pedidos.html            # Gestão de pedidos e venda presencial
+├── admin-clientes.html           # CRM de clientes
+├── admin-produto.html            # Cadastro de produto
+├── admin-editar-produto.html     # Edição de produto
+├── admin-insumos.html            # Insumos / matérias-primas
+├── admin-lotes.html              # Fornecedores e lotes de compra
+├── admin-licencas.html           # Licenças white-label (somente no domínio Master)
 ├── assets/
 │   ├── css/
-│   │   └── style.css            # Folha de estilos unificada e responsiva
+│   │   ├── style.css             # Estilos base compartilhados
+│   │   ├── modern.css            # Layout moderno das páginas públicas
+│   │   └── admin-modern.css      # Layout moderno do painel
 │   ├── js/
-│   │   ├── supabase.js          # Inicializador do Supabase e utilitários globais
-│   │   ├── catalogo.js          # Lógica do catálogo público, filtros, aros e modal
-│   │   ├── admin.js             # Lógica do dashboard, autenticação e KPIs
-│   │   ├── admin-produto.js     # Lógica do cadastro, SKU, imagens e cálculo de margem
-│   │   └── admin-insumos.js     # Lógica de gerenciamento de insumos
-│   └── images/
-│       ├── logo-sem-fundo.png   # Logotipo oficial Soléria
-│       ├── logo-simbolo.png     # Símbolo oficial Soléria (emblema e favicon)
-│       └── logo-horizontal.png  # Versão horizontal do logotipo
-├── Identidade visual/           # Arquivos de arte e vetorização originais
-├── .gitignore                   # Arquivos ignorados pelo Git
-└── README.md                    # Documentação completa do projeto
+│   │   ├── tenant-config.js      # Bootloader white-label (licença, cores, banco da loja)
+│   │   ├── supabase.js           # Cliente Supabase e utilitários globais
+│   │   ├── layout.js             # Menu, header e WhatsApp das páginas públicas
+│   │   ├── catalogo.js / promocoes.js / rastreio.js
+│   │   ├── carrinho.js           # Sacola, checkout, PIX e criação de pedidos
+│   │   ├── cliente.js            # Login/cadastro da cliente
+│   │   ├── pagbank.js            # Cartão via PagBank (Edge Function)
+│   │   ├── rich-editor.js        # Editor de descrição do produto
+│   │   └── admin-*.js            # Lógica de cada página do painel
+│   └── images/                   # logo-simbolo.png (favicon/emblema) e logo-sem-fundo.png
+├── supabase/functions/pagbank-charge/  # Edge Function da cobrança no cartão
+├── schema_completo_loja_nova.sql       # Banco de uma loja NOVA (white-label)
+├── schema_atualizacao_loja_existente.sql # Atualiza o banco de uma loja que já existe
+├── supabase_orders.sql                 # RPCs da área da cliente (ver observação abaixo)
+├── schema_master_licencas.sql          # Tabela de licenças (somente no Supabase Master)
+├── MANUAL_IMPLANTACAO_WHITE_LABEL.md   # Passo a passo para implantar uma nova loja
+├── _redirects / .htaccess              # URLs limpas (Cloudflare Pages / Apache)
+└── Identidade visual/                  # Arquivos originais da marca
 ```
 
 ---
 
-## 🗄️ Estrutura do Banco de Dados (Supabase SQL)
+## 🗄️ Banco de Dados (Supabase)
 
-Para recriar ou atualizar a estrutura completa no seu Supabase, acesse o **SQL Editor** no painel do Supabase e execute o script abaixo:
+Os scripts SQL ficam na raiz do projeto. Siga o [MANUAL_IMPLANTACAO_WHITE_LABEL.md](MANUAL_IMPLANTACAO_WHITE_LABEL.md):
 
-```sql
--- 1. Extensões essenciais
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
-CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+1. **Loja nova:** execute `schema_completo_loja_nova.sql` no SQL Editor do Supabase da cliente.
+2. **Loja existente:** execute `schema_atualizacao_loja_existente.sql` (não apaga dados).
+3. **Área da cliente:** execute também `supabase_orders.sql`. As funções `customer_register`, `customer_sync_checkout`, `customer_update_profile`, `customer_get_orders`, `customer_reset_password` e `record_coupon_usage` ainda **não** estão nos dois scripts acima.
+4. **Supabase Master (licenças):** `schema_master_licencas.sql`, uma única vez.
 
--- 2. Tabela de Insumos (Matérias-Primas / Embalagens)
-CREATE TABLE IF NOT EXISTS supplies (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    name TEXT NOT NULL,
-    unit_cost NUMERIC(10,2) NOT NULL DEFAULT 0.00,
-    unit TEXT NOT NULL DEFAULT 'un',
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
-);
-
--- 3. Tabela de Produtos (com suporte a Grade de Aros JSONB e até 6 fotos)
-CREATE TABLE IF NOT EXISTS products (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    sku TEXT UNIQUE NOT NULL,
-    name TEXT NOT NULL,
-    category TEXT NOT NULL,
-    description TEXT,
-    images JSONB DEFAULT '[]'::jsonb,
-    sizes JSONB DEFAULT '{}'::jsonb,
-    product_cost NUMERIC(10,2) NOT NULL DEFAULT 0.00,
-    sale_price NUMERIC(10,2) NOT NULL DEFAULT 0.00,
-    stock INTEGER NOT NULL DEFAULT 0,
-    status TEXT NOT NULL DEFAULT 'ativo' CHECK (status IN ('ativo', 'inativo')),
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
-);
-
--- Garante colunas essenciais caso a tabela já existisse
-ALTER TABLE products 
-    ADD COLUMN IF NOT EXISTS sizes JSONB DEFAULT '{}'::jsonb,
-    ADD COLUMN IF NOT EXISTS images JSONB DEFAULT '[]'::jsonb,
-    ADD COLUMN IF NOT EXISTS product_cost NUMERIC(10,2) NOT NULL DEFAULT 0.00,
-    ADD COLUMN IF NOT EXISTS sale_price NUMERIC(10,2) NOT NULL DEFAULT 0.00,
-    ADD COLUMN IF NOT EXISTS stock INTEGER NOT NULL DEFAULT 0,
-    ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'ativo';
-
--- 4. Tabela de Vínculo: Produto x Insumos
-CREATE TABLE IF NOT EXISTS product_supplies (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    product_id UUID REFERENCES products(id) ON DELETE CASCADE,
-    supply_id UUID REFERENCES supplies(id) ON DELETE RESTRICT,
-    quantity NUMERIC(10,4) NOT NULL DEFAULT 1,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
-);
-
--- 5. Índices de Chaves Estrangeiras (Otimização de Performance)
-CREATE INDEX IF NOT EXISTS idx_product_supplies_product_id ON product_supplies(product_id);
-CREATE INDEX IF NOT EXISTS idx_product_supplies_supply_id ON product_supplies(supply_id);
-
--- 6. View Consolidada de Indicadores Financeiros (Security Invoker)
-CREATE OR REPLACE VIEW products_financials WITH (security_invoker = true) AS
-SELECT
-    p.id,
-    p.sku,
-    p.name,
-    p.category,
-    p.product_cost,
-    COALESCE(SUM(s.unit_cost * ps.quantity), 0.00)::numeric(12,2) AS supplies_cost,
-    (p.product_cost + COALESCE(SUM(s.unit_cost * ps.quantity), 0.00))::numeric(12,2) AS total_cost,
-    p.sale_price,
-    (p.sale_price - (p.product_cost + COALESCE(SUM(s.unit_cost * ps.quantity), 0.00)))::numeric(12,2) AS unit_profit,
-    p.stock,
-    ((p.sale_price - (p.product_cost + COALESCE(SUM(s.unit_cost * ps.quantity), 0.00))) * p.stock)::numeric(12,2) AS total_profit,
-    p.status,
-    p.sku AS "SKU",
-    p.name AS "Nome",
-    p.category AS "Categoria",
-    p.product_cost AS "Custo produto",
-    COALESCE(SUM(s.unit_cost * ps.quantity), 0.00)::numeric(12,2) AS "Custo insumos",
-    (p.product_cost + COALESCE(SUM(s.unit_cost * ps.quantity), 0.00))::numeric(12,2) AS "Custo total",
-    p.sale_price AS "Preço de venda",
-    (p.sale_price - (p.product_cost + COALESCE(SUM(s.unit_cost * ps.quantity), 0.00)))::numeric(12,2) AS "Lucro unitário",
-    p.stock AS "Estoque",
-    ((p.sale_price - (p.product_cost + COALESCE(SUM(s.unit_cost * ps.quantity), 0.00))) * p.stock)::numeric(12,2) AS "Lucro total do item",
-    p.status AS "Status"
-FROM
-    products p
-LEFT JOIN
-    product_supplies ps ON p.id = ps.product_id
-LEFT JOIN
-    supplies s ON ps.supply_id = s.id
-GROUP BY
-    p.id, p.sku, p.name, p.category, p.product_cost, p.sale_price, p.stock, p.status;
-
--- 7. Políticas de Segurança (Row Level Security - RLS)
-ALTER TABLE products ENABLE ROW LEVEL SECURITY;
-ALTER TABLE supplies ENABLE ROW LEVEL SECURITY;
-ALTER TABLE product_supplies ENABLE ROW LEVEL SECURITY;
-
--- Remove políticas anteriores para evitar duplicações
-DO $$ 
-DECLARE 
-    r RECORD;
-BEGIN
-    FOR r IN (
-        SELECT schemaname, tablename, policyname 
-        FROM pg_policies 
-        WHERE tablename IN ('products', 'supplies', 'product_supplies')
-    ) LOOP
-        EXECUTE format('DROP POLICY IF EXISTS %I ON %I.%I;', r.policyname, r.schemaname, r.tablename);
-    END LOOP;
-END $$;
-
--- Catálogo Público: visitantes só leem produtos com status 'ativo'
-CREATE POLICY "anon_select_active_products" 
-ON products FOR SELECT 
-TO anon 
-USING (status = 'ativo');
-
--- Administradores: acesso total a produtos
-CREATE POLICY "admin_all_products" 
-ON products FOR ALL 
-TO authenticated 
-USING (auth.uid() IS NOT NULL) 
-WITH CHECK (auth.uid() IS NOT NULL);
-
--- Administradores: acesso total a insumos
-CREATE POLICY "admin_all_supplies" 
-ON supplies FOR ALL 
-TO authenticated 
-USING (auth.uid() IS NOT NULL) 
-WITH CHECK (auth.uid() IS NOT NULL);
-
--- Administradores: acesso total ao vínculo de insumos
-CREATE POLICY "admin_all_product_supplies" 
-ON product_supplies FOR ALL 
-TO authenticated 
-USING (auth.uid() IS NOT NULL) 
-WITH CHECK (auth.uid() IS NOT NULL);
-
--- Permissões na view restritas aos administradores autenticados
-GRANT SELECT ON products_financials TO authenticated;
-REVOKE ALL ON products_financials FROM anon;
-
--- 8. Tabela de Pedidos e Rastreamento sem Cadastro
-CREATE TABLE IF NOT EXISTS orders (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  order_number TEXT UNIQUE NOT NULL,
-  customer_name TEXT NOT NULL,
-  customer_phone TEXT NOT NULL,
-  customer_email TEXT,
-  delivery_type TEXT NOT NULL DEFAULT 'entrega',
-  customer_address JSONB DEFAULT '{}'::jsonb,
-  items JSONB NOT NULL DEFAULT '[]'::jsonb,
-  subtotal NUMERIC(12,2) NOT NULL DEFAULT 0.00,
-  discount_amount NUMERIC(12,2) NOT NULL DEFAULT 0.00,
-  total_amount NUMERIC(12,2) NOT NULL DEFAULT 0.00,
-  status TEXT NOT NULL DEFAULT 'recebido',
-  payment_method TEXT DEFAULT 'a_combinar',
-  tracking_code TEXT,
-  customer_notes TEXT,
-  admin_notes TEXT,
-  stock_deducted BOOLEAN DEFAULT false,
-  created_at TIMESTAMPTZ DEFAULT timezone('utc'::text, now()) NOT NULL,
-  updated_at TIMESTAMPTZ DEFAULT timezone('utc'::text, now()) NOT NULL
-);
-
-ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "allow_anon_insert_orders" ON orders FOR INSERT TO anon, authenticated WITH CHECK (true);
-CREATE POLICY "allow_anon_select_orders" ON orders FOR SELECT TO anon, authenticated USING (true);
-CREATE POLICY "admin_all_orders" ON orders FOR ALL TO authenticated USING (auth.uid() IS NOT NULL) WITH CHECK (auth.uid() IS NOT NULL);
-```
+> ⚠️ As políticas de segurança (RLS) desses scripts ainda estão abertas demais. Veja [RELATORIO_ANALISE_CATALOGO.md](RELATORIO_ANALISE_CATALOGO.md) antes de colocar uma nova loja em produção.
 
 ---
 

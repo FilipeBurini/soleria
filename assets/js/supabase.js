@@ -116,7 +116,8 @@ function showToast(message, type = 'info', duration = 3500) {
   }
 
   const toast = document.createElement('div');
-  toast.className = `toast ${type === 'error' ? 'toast-error' : (type === 'success' ? 'toast-success' : '')}`;
+  toast.className = `toast ${type === 'error' ? 'toast-error' : (type === 'success' ? 'toast-success' : (type === 'warning' ? 'toast-warning' : ''))}`;
+  toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
   toast.textContent = message;
 
   container.appendChild(toast);

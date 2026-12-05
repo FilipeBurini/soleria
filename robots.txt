@@ -4,5 +4,10 @@ Disallow: /admin.html
 Disallow: /admin-produto.html
 Disallow: /admin-insumos.html
 Disallow: /admin-pedidos.html
+Disallow: /admin-clientes.html
+Disallow: /admin-editar-produto.html
+Disallow: /admin-lotes.html
+Disallow: /admin-licencas.html
+Disallow: /minha-conta.html
 
 Sitemap: https://soleria.carlamota.com.br/sitemap.xml
