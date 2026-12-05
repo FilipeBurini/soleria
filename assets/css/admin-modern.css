@@ -239,6 +239,149 @@ body.mx-admin .auth-title { font-weight: 400; font-size: 2rem; }
 body.mx-admin .auth-card .form-input { height: 50px; }
 body.mx-admin .auth-card .btn-primary { height: 52px; letter-spacing: 0.12em; }
 
+/* --------------------------------------------------------------------------
+   Cadastro e edição de produto: uma seção por cartão, barra de ações fixa
+   -------------------------------------------------------------------------- */
+body.mx-admin .container-narrow { max-width: 1040px; }
+body.mx-admin #product-form.form-card {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+body.mx-admin .mx-form-section {
+  background: #fff;
+  border: 1px solid var(--mx-line);
+  border-radius: var(--mx-radius);
+  box-shadow: var(--mx-shadow);
+  padding: 2rem 2.25rem 2.25rem;
+  margin-bottom: 1.25rem;
+}
+body.mx-admin .mx-form-section .form-section-title {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin: 0 0 0.3rem !important;
+  font-size: 1.5rem;
+}
+body.mx-admin .mx-step {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: var(--mx-sand);
+  color: var(--brand-terracotta);
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+body.mx-admin .mx-form-section .form-section-desc {
+  margin: 0 0 1.6rem;
+  padding: 0 0 1.25rem 2.8rem;
+  border-bottom: 1px solid var(--mx-line);
+  font-size: 0.84rem;
+}
+body.mx-admin .form-help-text { font-size: 0.74rem; color: var(--text-muted); }
+
+/* Upload de fotos */
+body.mx-admin .image-upload-zone {
+  border: 1.5px dashed rgba(27, 23, 20, 0.2);
+  border-radius: var(--mx-radius);
+  background: var(--mx-ivory);
+  padding: 2.4rem 1.5rem;
+}
+body.mx-admin .image-upload-zone:hover { border-color: var(--brand-terracotta); background: #FCF6F0; }
+body.mx-admin .image-previews-grid > * { border-radius: 14px; overflow: hidden; }
+
+/* Editor de descrição */
+body.mx-admin .rich-editor-wrapper { border-radius: 14px; border-color: rgba(27, 23, 20, 0.14); overflow: hidden; }
+body.mx-admin .rich-editor-toolbar { background: var(--mx-ivory); border-bottom-color: var(--mx-line); }
+body.mx-admin .rich-btn { border-radius: 8px; }
+
+/* Grade de aros e caixa de promoção */
+body.mx-admin .ring-size-item { border-radius: 12px; }
+body.mx-admin .switch-toggle .switch-slider { border-radius: 999px; }
+body.mx-admin .btn-markup-suggest { border-radius: 999px; }
+
+/* Insumos */
+body.mx-admin .supplies-linker-box {
+  background: var(--mx-ivory);
+  border: 1px solid var(--mx-line);
+  border-radius: var(--mx-radius);
+  padding: 1.4rem;
+}
+body.mx-admin .supplies-linker-box .data-table { background: #fff; border-radius: 12px; overflow: hidden; }
+
+/* Resumo de custos e lucro */
+body.mx-admin .mx-form-summary { padding: 0; overflow: hidden; border: 0; }
+body.mx-admin .mx-form-summary .calc-summary-card {
+  margin: 0;
+  border-radius: var(--mx-radius);
+  padding: 1.6rem 2.25rem;
+  background: linear-gradient(135deg, #1B1714 0%, #2E2620 100%);
+  color: #FBF8F3;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+body.mx-admin .mx-form-summary .calc-summary-label { color: #A69C90; }
+body.mx-admin .mx-form-summary .calc-summary-val { color: #FBF8F3; font-size: 1.45rem; font-weight: 600; }
+body.mx-admin .mx-form-summary .calc-summary-val.highlight-gold { color: var(--gold-primary); }
+body.mx-admin .mx-form-summary .calc-summary-val.highlight-green { color: #7FD3A0; }
+
+/* Barra de ações fixa no rodapé da tela */
+body.mx-admin .mx-form-actions {
+  position: sticky;
+  bottom: 1rem;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 1.5rem;
+  padding: 0.85rem 0.85rem 0.85rem 1.25rem;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--mx-line);
+  border-radius: 999px;
+  box-shadow: 0 14px 40px rgba(27, 23, 20, 0.14);
+}
+body.mx-admin .mx-form-actions .btn-secondary {
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: var(--mx-ink-soft);
+}
+body.mx-admin .mx-form-actions .btn-primary { font-size: 0.85rem !important; letter-spacing: 0.06em; }
+
+@media (max-width: 768px) {
+  body.mx-admin .mx-form-section { padding: 1.4rem 1.15rem 1.5rem; border-radius: 16px; }
+  body.mx-admin .mx-form-section .form-section-title { font-size: 1.25rem; }
+  body.mx-admin .mx-form-section .form-section-desc { padding-left: 0; }
+  body.mx-admin .mx-form-summary .calc-summary-card { padding: 1.3rem 1.15rem; grid-template-columns: repeat(2, 1fr); }
+  body.mx-admin .mx-form-actions { border-radius: 18px; bottom: 0.6rem; }
+  body.mx-admin .mx-form-actions > * { flex: 1; text-align: center; }
+  body.mx-admin .mx-form-actions .btn-primary { width: 100%; }
+}
+
+/* Editor da seção "Cuidados" (personalizador e licenças) */
+.care-editor-grid { display: grid; grid-template-columns: 1fr; gap: 0.6rem; }
+.care-editor-card {
+  display: grid;
+  grid-template-columns: 2rem 1fr;
+  align-items: start;
+  gap: 0.5rem 0.6rem;
+  padding: 0.85rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: #FBF8F3;
+}
+.care-editor-card textarea { grid-column: 2; }
+.care-editor-num { padding-top: 0.55rem; font-family: var(--font-serif); font-style: italic; color: var(--gold-primary); font-size: 1.15rem; }
+.care-editor-fields { transition: opacity 0.2s; }
+
 /* Toasts */
 body.mx-admin .toast { border-radius: 14px; }
 

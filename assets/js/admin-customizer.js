@@ -30,8 +30,17 @@ document.addEventListener('DOMContentLoaded', () => {
   const inpPixName = document.getElementById('cust-pix-name');
   const inpPixCity = document.getElementById('cust-pix-city');
 
+  // Editor da seção "Cuidados" (só é enviado se a coluna care_section já existir no Master)
+  const care = window.SoleriaCareEditor;
+  if (care) care.mount('cust-care-editor', 'cust');
+  const careColumnReady = () => Object.prototype.hasOwnProperty.call(window.TENANT_CONFIG || {}, 'care_section');
+
   function openModal() {
     const config = window.TENANT_CONFIG || {};
+    if (care) {
+      care.fill('cust', config.care_section);
+      care.setColumnReady('cust', careColumnReady());
+    }
 
     if (inpBrandSubtitle) inpBrandSubtitle.value = config.brand_subtitle || '';
     if (inpHeroEyebrow) inpHeroEyebrow.value = config.hero_eyebrow || '';
@@ -114,6 +123,8 @@ document.addEventListener('DOMContentLoaded', () => {
       pix_name: inpPixName?.value.trim() || null,
       pix_city: inpPixCity?.value.trim() || 'BRASIL'
     };
+
+    if (care && careColumnReady()) payload.care_section = care.read('cust');
 
     try {
       await window.saveTenantSettingsToMaster(payload);

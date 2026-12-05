@@ -12,6 +12,8 @@ document.addEventListener('DOMContentLoaded', () => {
   let allProducts = [];
   let currentCategory = 'todas';
   let searchTerm = '';
+  const PAGE_SIZE = 20; // peças por página na vitrine
+  let currentPage = 1;
   let isAdmin = false;
 
   // Elementos DOM
@@ -401,7 +403,9 @@ document.addEventListener('DOMContentLoaded', () => {
   /**
    * Renderiza os cards de produtos com base nos filtros ativos
    */
-  function renderCatalog() {
+  function renderCatalog(page) {
+    // Sem número de página (filtro, busca ou ordenação mudou) volta para a primeira
+    currentPage = typeof page === 'number' ? page : 1;
     const filtered = allProducts.filter(p => {
       // Regra: Peças em promoção pertencem exclusivamente à tela /promocoes.html
       // Quando um item entra em promoção, ele sai automaticamente da tela principal de Coleções
@@ -438,6 +442,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (countEl) countEl.textContent = `${filtered.length} ${filtered.length === 1 ? 'peça' : 'peças'}`;
 
     grid.innerHTML = '';
+    renderPagination(0);
 
     if (filtered.length === 0) {
       grid.style.display = 'none';
@@ -495,7 +500,18 @@ document.addEventListener('DOMContentLoaded', () => {
     emptyState.style.display = 'none';
     grid.style.display = 'grid';
 
-    filtered.forEach(product => {
+    // Paginação: só as peças da página atual entram no DOM (e só as fotos delas carregam)
+    const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+    if (currentPage > totalPages) currentPage = totalPages;
+    const pageItems = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+    if (countEl && totalPages > 1) {
+      const from = (currentPage - 1) * PAGE_SIZE + 1;
+      const to = from + pageItems.length - 1;
+      countEl.textContent = `${from}–${to} de ${filtered.length} peças`;
+    }
+    renderPagination(totalPages);
+
+    pageItems.forEach(product => {
       const images = parseImages(product.images);
       const mainImgUrl = images[0] || 'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?auto=format&fit=crop&w=800&q=80';
 
@@ -555,6 +571,52 @@ document.addEventListener('DOMContentLoaded', () => {
 
       grid.appendChild(card);
     });
+  }
+
+  /**
+   * Botões de página abaixo da grade (criados aqui, não precisam existir no HTML)
+   */
+  function renderPagination(totalPages) {
+    let nav = document.getElementById('catalog-pagination');
+    if (!nav) {
+      nav = document.createElement('nav');
+      nav.id = 'catalog-pagination';
+      nav.className = 'catalog-pagination';
+      nav.setAttribute('aria-label', 'Páginas do catálogo');
+      grid.insertAdjacentElement('afterend', nav);
+      nav.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-page]');
+        if (!btn || btn.disabled) return;
+        renderCatalog(Number(btn.dataset.page));
+        const anchor = document.getElementById('colecoes') || grid;
+        const top = anchor.getBoundingClientRect().top + window.scrollY - 70;
+        window.scrollTo({ top, behavior: 'smooth' });
+      });
+    }
+    if (totalPages <= 1) {
+      nav.innerHTML = '';
+      nav.style.display = 'none';
+      return;
+    }
+    // Números com reticências: 1 … 4 5 6 … 12
+    const pages = [];
+    for (let i = 1; i <= totalPages; i++) {
+      if (i === 1 || i === totalPages || Math.abs(i - currentPage) <= 1) pages.push(i);
+      else if (pages[pages.length - 1] !== '…') pages.push('…');
+    }
+    const arrowL = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>';
+    const arrowR = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>';
+    nav.innerHTML = `
+      <button type="button" class="page-btn page-prev" data-page="${currentPage - 1}" ${currentPage === 1 ? 'disabled' : ''} aria-label="Página anterior">${arrowL}<span>Anterior</span></button>
+      <div class="page-numbers">
+        ${pages.map(p => p === '…'
+          ? '<span class="page-gap">…</span>'
+          : `<button type="button" class="page-btn page-num ${p === currentPage ? 'is-active' : ''}" data-page="${p}" ${p === currentPage ? 'aria-current="page"' : ''}>${p}</button>`
+        ).join('')}
+      </div>
+      <button type="button" class="page-btn page-next" data-page="${currentPage + 1}" ${currentPage === totalPages ? 'disabled' : ''} aria-label="Próxima página"><span>Próxima</span>${arrowR}</button>
+    `;
+    nav.style.display = 'flex';
   }
 
   function stripHtml(html) {

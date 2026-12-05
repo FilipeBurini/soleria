@@ -104,3 +104,17 @@ Removidos por não serem usados pelo sistema:
 Mantidos para o white-label: `schema_completo_loja_nova.sql`, `schema_atualizacao_loja_existente.sql`, `schema_master_licencas.sql`, `supabase_orders.sql` e `MANUAL_IMPLANTACAO_WHITE_LABEL.md`.
 
 > ⚠️ **Achado para a etapa de banco:** os dois schemas consolidados **não** têm as funções da área da cliente (`customer_register`, `customer_sync_checkout`, `customer_update_profile`, `customer_get_orders`, `customer_reset_password`, `record_coupon_usage`). Uma loja nova criada só com `schema_completo_loja_nova.sql` fica sem login de cliente. Por isso o `supabase_orders.sql` foi mantido e precisa ser executado também. Na etapa de segurança, o ideal é juntar tudo em um único script, revisando a `customer_authenticate`, que existe nos dois arquivos com versões diferentes.
+
+---
+
+## 5. Ajustes de 05/12/2026
+
+- **Hero:** removidos os balões flutuantes ("Ouro 18k" e "Verniz protetor").
+- **Janela da peça:** visual novo. A foto ocupa a coluna inteira, a descrição formatada perde os espaços extras e os botões ficam fixos embaixo.
+- **Cadastro e edição de produto:** uma seção por cartão, resumo de lucro escuro e barra "Salvar / Cancelar" fixa no rodapé. IDs mantidos.
+- **Paginação:** a vitrine mostra 20 peças por página. Filtro, busca e ordenação voltam para a página 1.
+- **Seção "Cuidados" editável:** no personalizador da loja (`admin.html`) e no cadastro de licenças (`admin-licencas.html`). Dá para mudar a chamada, o título (`*palavra*` vira itálico), os 3 cartões ou desligar a seção. Fica salvo em `licenses.care_section`.
+
+> ⚠️ **Para salvar a seção "Cuidados"**, execute uma vez no SQL Editor do Supabase **Master**:
+> `ALTER TABLE public.licenses ADD COLUMN IF NOT EXISTS care_section JSONB;`
+> Até lá, o editor mostra um aviso e os outros campos continuam salvando normalmente.

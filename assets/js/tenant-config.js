@@ -1,4 +1,39 @@
 /**
+ * Seção "Cuidados" da home, vinda de licenses.care_section (JSON):
+ * { enabled: true|false, kicker, title, items: [{ title, text }, ...3] }
+ * No título, *palavra* vira itálico de destaque.
+ */
+window.applyCareSection = function (care) {
+  if (!care || typeof care !== 'object') return;
+  const section = document.getElementById('cuidados');
+  const links = document.querySelectorAll('a[href$="#cuidados"]');
+  if (care.enabled === false) {
+    if (section) section.style.display = 'none';
+    links.forEach(a => { a.style.display = 'none'; });
+    return;
+  }
+  links.forEach(a => { a.style.display = ''; });
+  if (!section) return;
+  section.style.display = '';
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const kicker = section.querySelector('.mx-kicker');
+  if (kicker && care.kicker) kicker.textContent = care.kicker;
+  const title = section.querySelector('#cuidados-title');
+  if (title && care.title) title.innerHTML = esc(care.title).replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  const items = Array.isArray(care.items) ? care.items : [];
+  section.querySelectorAll('.mx-care-card').forEach((card, i) => {
+    const it = items[i];
+    if (!it) return;
+    const has = (it.title && it.title.trim()) || (it.text && it.text.trim());
+    card.style.display = has ? '' : 'none';
+    const h = card.querySelector('h3');
+    const p = card.querySelector('p');
+    if (h) h.textContent = it.title || '';
+    if (p) p.textContent = it.text || '';
+  });
+};
+
+/**
  * ==========================================================================
  * SOLÉRIA SAAS — BOOTLOADER DINÂMICO DE TENANT & VALIDAÇÃO DE LICENÇA
  * Este script roda antes de qualquer outro arquivo na loja parceira.
@@ -292,6 +327,9 @@ window.TENANT_PROMISE = (async function initTenant() {
           if (el.tagName === 'IMG') el.src = activeTenant.icon_url;
         });
       }
+
+      // 10a. Seção "Cuidados" da home (editável no painel; coluna care_section)
+      if (typeof window.applyCareSection === 'function') window.applyCareSection(activeTenant.care_section);
 
       // 10. Proteção: No domínio da cliente parceira, oculta acesso ao Master de Licenças
       const isMasterHost = ['localhost', '127.0.0.1', 'soleria.carlamota.com.br', ''].includes(window.location.hostname) || window.location.protocol === 'file:';
