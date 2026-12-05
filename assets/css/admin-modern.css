@@ -382,6 +382,10 @@ body.mx-admin .mx-form-actions .btn-primary { font-size: 0.85rem !important; let
 .care-editor-num { padding-top: 0.55rem; font-family: var(--font-serif); font-style: italic; color: var(--gold-primary); font-size: 1.15rem; }
 .care-editor-fields { transition: opacity 0.2s; }
 
+/* Editor dos destaques da loja */
+.hl-editor-list { display: grid; gap: 0.5rem; }
+.hl-editor-pair { display: grid; grid-template-columns: 1fr 2fr; gap: 0.5rem; }
+
 /* Toasts */
 body.mx-admin .toast { border-radius: 14px; }
 

@@ -1,4 +1,64 @@
 /**
+ * Destaques da loja (licenses.home_highlights, JSON):
+ * { announce: ['texto', ...], stats: [{ value, label }, ...3], trust: [{ title, text }, ...4] }
+ * Barra de anúncios (todas as páginas públicas), números do topo e faixa de diferenciais da home.
+ * Item vazio some do site.
+ */
+window.applyHomeHighlights = function (hl) {
+  if (!hl || typeof hl !== 'object') return;
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const filled = v => typeof v === 'string' && v.trim() !== '';
+
+  if (Array.isArray(hl.announce)) {
+    const list = hl.announce.filter(filled);
+    document.querySelectorAll('.mx-announce').forEach(bar => {
+      const track = bar.querySelector('.mx-announce-track');
+      if (!track) return;
+      if (!list.length) { bar.style.display = 'none'; return; }
+      bar.style.display = '';
+      // A lista vai duas vezes para a animação contínua não ter "pulo"
+      const html = list.map(t => `<span>${esc(t)}</span>`).join('');
+      track.innerHTML = html + html;
+    });
+  }
+
+  if (Array.isArray(hl.stats)) {
+    const box = document.querySelector('.mx-hero-stats');
+    if (box) {
+      const items = box.querySelectorAll(':scope > div');
+      items.forEach((el, i) => {
+        const it = hl.stats[i] || {};
+        const has = filled(it.value) || filled(it.label);
+        el.style.display = has ? '' : 'none';
+        const strong = el.querySelector('strong');
+        const span = el.querySelector('span');
+        if (strong) strong.textContent = it.value || '';
+        if (span) span.textContent = it.label || '';
+      });
+      box.style.display = hl.stats.some(it => it && (filled(it.value) || filled(it.label))) ? '' : 'none';
+    }
+  }
+
+  if (Array.isArray(hl.trust)) {
+    const section = document.querySelector('.mx-trust');
+    if (section) {
+      section.querySelectorAll('.mx-trust-item').forEach((el, i) => {
+        const it = hl.trust[i] || {};
+        const has = filled(it.title) || filled(it.text);
+        el.style.display = has ? '' : 'none';
+        const strong = el.querySelector('strong');
+        const span = el.querySelector('div > span');
+        if (strong) strong.textContent = it.title || '';
+        if (span) span.textContent = it.text || '';
+      });
+      section.style.display = hl.trust.some(it => it && (filled(it.title) || filled(it.text))) ? '' : 'none';
+      const tGrid = section.querySelector('.mx-trust-grid');
+      if (tGrid) tGrid.style.setProperty('--cols', Math.max(1, hl.trust.slice(0, 4).filter(it => it && (filled(it.title) || filled(it.text))).length));
+    }
+  }
+};
+
+/**
  * Seção "Cuidados" da home, vinda de licenses.care_section (JSON):
  * { enabled: true|false, kicker, title, items: [{ title, text }, ...3] }
  * No título, *palavra* vira itálico de destaque.
@@ -31,6 +91,8 @@ window.applyCareSection = function (care) {
     if (h) h.textContent = it.title || '';
     if (p) p.textContent = it.text || '';
   });
+  const cGrid = section.querySelector('.mx-care-grid');
+  if (cGrid) cGrid.style.setProperty('--cols', Math.max(1, [...section.querySelectorAll('.mx-care-card')].filter(c => c.style.display !== 'none').length));
 };
 
 /**
@@ -330,6 +392,7 @@ window.TENANT_PROMISE = (async function initTenant() {
 
       // 10a. Seção "Cuidados" da home (editável no painel; coluna care_section)
       if (typeof window.applyCareSection === 'function') window.applyCareSection(activeTenant.care_section);
+      if (typeof window.applyHomeHighlights === 'function') window.applyHomeHighlights(activeTenant.home_highlights);
 
       // 10. Proteção: No domínio da cliente parceira, oculta acesso ao Master de Licenças
       const isMasterHost = ['localhost', '127.0.0.1', 'soleria.carlamota.com.br', ''].includes(window.location.hostname) || window.location.protocol === 'file:';

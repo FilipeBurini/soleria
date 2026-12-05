@@ -407,7 +407,7 @@ body.mx .mx-arch .hero-emblem-img {
 }
 .mx-trust-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(var(--cols, 4), 1fr);
 }
 .mx-trust-item {
   display: flex;
@@ -767,7 +767,7 @@ body.mx .empty-state-title { font-family: var(--font-serif); font-size: 1.8rem; 
 .mx-care { padding: clamp(3rem, 6vw, 5.5rem) 0; background: var(--mx-sand); }
 .mx-care-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(var(--cols, 3), 1fr);
   gap: 1.25rem;
   margin-top: 2.5rem;
 }

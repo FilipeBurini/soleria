@@ -34,12 +34,19 @@ document.addEventListener('DOMContentLoaded', () => {
   const care = window.SoleriaCareEditor;
   if (care) care.mount('cust-care-editor', 'cust');
   const careColumnReady = () => Object.prototype.hasOwnProperty.call(window.TENANT_CONFIG || {}, 'care_section');
+  const hl = window.SoleriaHighlightsEditor;
+  if (hl) hl.mount('cust-hl-editor', 'cust');
+  const hlColumnReady = () => Object.prototype.hasOwnProperty.call(window.TENANT_CONFIG || {}, 'home_highlights');
 
   function openModal() {
     const config = window.TENANT_CONFIG || {};
     if (care) {
       care.fill('cust', config.care_section);
       care.setColumnReady('cust', careColumnReady());
+    }
+    if (hl) {
+      hl.fill('cust', config.home_highlights);
+      hl.setColumnReady('cust', hlColumnReady());
     }
 
     if (inpBrandSubtitle) inpBrandSubtitle.value = config.brand_subtitle || '';
@@ -125,6 +132,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     if (care && careColumnReady()) payload.care_section = care.read('cust');
+    if (hl && hlColumnReady()) payload.home_highlights = hl.read('cust');
 
     try {
       await window.saveTenantSettingsToMaster(payload);

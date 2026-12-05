@@ -61,6 +61,7 @@ ALTER TABLE public.licenses ADD COLUMN IF NOT EXISTS pix_key TEXT;
 ALTER TABLE public.licenses ADD COLUMN IF NOT EXISTS pix_name TEXT;
 ALTER TABLE public.licenses ADD COLUMN IF NOT EXISTS pix_city TEXT DEFAULT 'BRASIL';
 ALTER TABLE public.licenses ADD COLUMN IF NOT EXISTS care_section JSONB;          -- Seção "Cuidados" da home (white-label)
+ALTER TABLE public.licenses ADD COLUMN IF NOT EXISTS home_highlights JSONB;       -- Barra de anúncios, números do topo e diferenciais (white-label)
 
 -- Índices de busca rápida por chave e por domínio
 CREATE INDEX IF NOT EXISTS idx_licenses_license_key ON public.licenses(license_key);

@@ -73,6 +73,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   const care = window.SoleriaCareEditor;
   if (care) care.mount('lic-care-editor', 'lic');
   const careColumnReady = () => licensesData.some(l => Object.prototype.hasOwnProperty.call(l, 'care_section'));
+  const hl = window.SoleriaHighlightsEditor;
+  if (hl) hl.mount('lic-hl-editor', 'lic');
+  const hlColumnReady = () => licensesData.some(l => Object.prototype.hasOwnProperty.call(l, 'home_highlights'));
 
   // Sincroniza Color Pickers com inputs de texto
   inpPrimaryPicker?.addEventListener('input', () => inpPrimaryColor.value = inpPrimaryPicker.value.toUpperCase());
@@ -346,6 +349,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (inpHeroDesc) inpHeroDesc.value = lic.hero_desc || '';
       if (inpAboutText) inpAboutText.value = lic.about_text || '';
       if (care) { care.fill('lic', lic.care_section); care.setColumnReady('lic', careColumnReady()); }
+      if (hl) { hl.fill('lic', lic.home_highlights); hl.setColumnReady('lic', hlColumnReady()); }
       inpWhatsapp.value = lic.whatsapp_number || '';
       inpAttendant.value = lic.attendant_name || 'Carla';
       if (inpPixKey) inpPixKey.value = lic.pix_key || '';
@@ -374,6 +378,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (inpHeroDesc) inpHeroDesc.value = '';
       if (inpAboutText) inpAboutText.value = '';
       if (care) { care.fill('lic', null); care.setColumnReady('lic', careColumnReady()); }
+      if (hl) { hl.fill('lic', null); hl.setColumnReady('lic', hlColumnReady()); }
       inpWhatsapp.value = '';
       inpAttendant.value = 'Carla';
       if (inpPixKey) inpPixKey.value = '';
@@ -540,6 +545,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       status: inpStatus.value
     };
     if (care && careColumnReady()) payload.care_section = care.read('lic');
+    if (hl && hlColumnReady()) payload.home_highlights = hl.read('lic');
 
     try {
       if (!client) {

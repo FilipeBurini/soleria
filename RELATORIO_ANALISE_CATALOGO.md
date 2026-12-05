@@ -118,3 +118,7 @@ Mantidos para o white-label: `schema_completo_loja_nova.sql`, `schema_atualizaca
 > ⚠️ **Para salvar a seção "Cuidados"**, execute uma vez no SQL Editor do Supabase **Master**:
 > `ALTER TABLE public.licenses ADD COLUMN IF NOT EXISTS care_section JSONB;`
 > Até lá, o editor mostra um aviso e os outros campos continuam salvando normalmente.
+- **Destaques da loja editáveis:** barra de anúncios, os 3 números do topo e os 4 diferenciais. Ficam no personalizador e no cadastro de licenças, salvos em `licenses.home_highlights`. Item vazio some, e a grade se ajusta à quantidade de itens visíveis.
+
+> ⚠️ **Para salvar os destaques**, execute também no Supabase **Master**:
+> `ALTER TABLE public.licenses ADD COLUMN IF NOT EXISTS home_highlights JSONB;`
