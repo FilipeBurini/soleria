@@ -165,7 +165,13 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (!o) return false;
       const num = (o.order_number || '').toUpperCase();
       const name = (o.customer_name || '').toLowerCase();
-      return num.startsWith('TEST-') || name.includes('teste sanitizado');
+      if (num.startsWith('TEST-') || name.includes('teste sanitizado')) return true;
+      // Pré-pedido ainda não concluído (ou cancelado/expirado sem conclusão) não gera cliente:
+      // os dados só são do cliente quando ele finaliza pelo link.
+      const st = (o.status || '').toLowerCase();
+      if (st === 'pre_pedido') return true;
+      if (o.reservation_token && st === 'cancelado') return true;
+      return false;
     }
 
     function cleanDigits(val) {
