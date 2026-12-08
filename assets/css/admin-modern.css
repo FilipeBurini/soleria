@@ -386,6 +386,42 @@ body.mx-admin .mx-form-actions .btn-primary { font-size: 0.85rem !important; let
 .hl-editor-list { display: grid; gap: 0.5rem; }
 .hl-editor-pair { display: grid; grid-template-columns: 1fr 2fr; gap: 0.5rem; }
 
+/* Pré-pedidos (admin-pedidos.html) */
+.order-badge.status-pre-pedido { background: #EEF2FF; color: #3730A3; border: 1px solid #C7D2FE; }
+.pre-order-strip {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.6rem;
+  margin: 0.2rem 0 0.9rem; padding: 0.6rem 0.85rem; border-radius: 12px;
+  background: #EEF2FF; border: 1px solid #C7D2FE; font-size: 0.8rem; color: #3730A3;
+}
+.pre-order-strip-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.pre-order-strip-actions .btn-secondary-action { font-size: 0.74rem; padding: 0.35rem 0.75rem; background: #fff; }
+.pre-order-window { max-width: 720px; }
+.pre-order-body { padding: 2rem 2.1rem 1.75rem; }
+.pre-order-body .form-section-title { font-size: 1.6rem; margin-bottom: 0.3rem; }
+.pre-order-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.pre-order-picker { display: grid; grid-template-columns: 2fr 1fr 70px 100px auto; gap: 0.5rem; align-items: center; }
+.pre-order-picker .form-select, .pre-order-picker .form-input, .pre-order-picker .btn-primary { min-height: 42px; height: 42px; }
+.pre-order-items { margin-top: 0.75rem; border: 1px solid var(--border-subtle); border-radius: 12px; overflow: hidden; }
+.pre-order-empty { padding: 1rem; text-align: center; font-size: 0.8rem; color: var(--text-muted); }
+.pre-order-item { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.65rem 0.85rem; border-bottom: 1px solid var(--border-subtle); font-size: 0.84rem; }
+.pre-order-item:last-child { border-bottom: 0; }
+.pre-order-item span { display: block; font-size: 0.75rem; color: var(--text-muted); }
+.pre-order-item-right { display: flex; align-items: center; gap: 0.6rem; }
+.pre-order-item-right .btn-secondary-action { padding: 0.25rem 0.55rem; font-size: 0.72rem; }
+.pre-order-total { display: flex; justify-content: space-between; align-items: center; margin: 1rem 0; padding: 0.9rem 1rem; border-radius: 12px; background: #FBF8F3; }
+.pre-order-total strong { font-size: 1.3rem; }
+.pre-order-actions { display: flex; justify-content: flex-end; gap: 0.6rem; flex-wrap: wrap; }
+.pre-order-done-icon { width: 56px; height: 56px; margin: 0 auto 0.75rem; display: grid; place-items: center; border-radius: 50%; background: #F0FDF4; color: #16A34A; font-size: 1.5rem; font-weight: 700; }
+.pre-order-link { display: flex; gap: 0.5rem; margin-bottom: 1.1rem; }
+.pre-order-link .form-input { font-size: 0.8rem; }
+@media (max-width: 720px) {
+  .pre-order-body { padding: 1.5rem 1.1rem; }
+  .pre-order-grid2 { grid-template-columns: 1fr; }
+  .pre-order-picker { grid-template-columns: 1fr 1fr; }
+  .pre-order-picker #pre-product { grid-column: 1 / -1; }
+  .pre-order-picker .btn-primary { grid-column: 1 / -1; }
+}
+
 /* Toasts */
 body.mx-admin .toast { border-radius: 14px; }
 

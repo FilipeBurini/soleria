@@ -60,6 +60,10 @@ Cada cliente ganha seu próprio banco no plano gratuito do Supabase. Dessa forma
 > **Vai atualizar o banco de uma cliente que JÁ está rodando?**
 > Em vez deste script de nova loja, use o script **[schema_atualizacao_loja_existente.sql](./schema_atualizacao_loja_existente.sql)**. Ele é 100% blindado contra duplicação de cadastros, não apaga nenhum dado e adiciona todas as novas colunas com comandos `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`.
 
+5. Na mesma tela, rode também, um de cada vez (New Query → colar → Run):
+   - [supabase_orders.sql](./supabase_orders.sql): login, cadastro e pedidos da área da cliente;
+   - [schema_pre_pedidos.sql](./schema_pre_pedidos.sql): pré-pedidos com reserva de peças e link de 24h.
+
 ### Passo 1.3: Armazenamento de Fotos (Criado Automaticamente pelo SQL! 🎉)
 O próprio script [schema_completo_loja_nova.sql](./schema_completo_loja_nova.sql) executado no Passo 1.2 já cuida de tudo no Storage:
 - ✅ Cria o bucket `Fotos Produtos` como **público**;

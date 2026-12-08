@@ -16,7 +16,7 @@
 
   <!-- Estilos Globais -->
   <link rel="stylesheet" href="assets/css/style.css?v=4.8">
-  <link rel="stylesheet" href="assets/css/admin-modern.css?v=1.2">
+  <link rel="stylesheet" href="assets/css/admin-modern.css?v=1.4">
   <link rel="icon" type="image/png" href="assets/images/logo-simbolo.png">
 
   <!-- Supabase CDN -->
@@ -121,6 +121,10 @@
           <h2 class="admin-page-title">Gestão de Pedidos das Clientes</h2>
           <p class="admin-page-subtitle">Acompanhe novos pedidos, gere pedidos presenciais com pré-cadastro por CPF e dê baixa no estoque.</p>
         </div>
+        <div style="display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center;">
+        <button type="button" id="btn-open-pre-order" class="btn-secondary-action" style="padding: 0.65rem 1.15rem; font-size: 0.86rem; display: inline-flex; align-items: center; gap: 0.45rem;" title="Reserva as peças e gera um link para o cliente concluir o pedido">
+          🔒 Novo Pré-pedido (link)
+        </button>
         <button type="button" id="btn-open-manual-order" class="btn-primary" style="padding: 0.65rem 1.25rem; font-size: 0.88rem; display: inline-flex; align-items: center; gap: 0.5rem; box-shadow: 0 4px 14px rgba(184, 115, 51, 0.25);">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <line x1="12" y1="5" x2="12" y2="19"></line>
@@ -128,6 +132,7 @@
           </svg>
           + Novo Pedido Presencial
         </button>
+        </div>
       </div>
 
       <!-- Cards de Métricas de Pedidos -->
@@ -159,6 +164,7 @@
             <select id="admin-order-status-filter" class="form-select" style="width: auto; padding: 0.5rem 0.75rem; font-size: 0.82rem;">
               <option value="todos">Todos os Status</option>
               <option value="parcial">🟡 Com Saldo a Receber (Pagamento Parcial)</option>
+              <option value="pre_pedido">🔒 Pré-pedidos (reservados)</option>
               <option value="recebido">⏳ Aguardando Pagamento</option>
               <option value="confirmado">Pagamento Confirmado</option>
               <option value="preparacao">Em Preparação</option>
@@ -559,6 +565,7 @@
 
   <!-- Scripts -->
   <script src="assets/js/supabase.js?v=6.1"></script>
-  <script src="assets/js/admin-pedidos.js?v=6.1"></script>
+  <script src="assets/js/admin-pre-pedidos.js?v=1.0"></script>
+  <script src="assets/js/admin-pedidos.js?v=6.2"></script>
 </body>
 </html>

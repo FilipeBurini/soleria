@@ -121,6 +121,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   /**
    * Helper rigoroso para identificar se o pedido foi cancelado
    */
+  // Pré-pedido (peças reservadas por link) ainda não é venda: fica fora do faturamento e das métricas
+  function isPreOrder(order) {
+    return Boolean(order) && (order.status || '').toLowerCase().trim() === 'pre_pedido';
+  }
+
   function isOrderCancelled(order) {
     if (!order) return false;
     const st = (order.status || '').toLowerCase().trim();
@@ -875,7 +880,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     rawOrdersData.forEach(o => {
       // Pedidos cancelados NUNCA entram no faturamento, nem no pendente, nem nas vendas confirmadas!
-      if (isOrderCancelled(o)) return;
+      if (isOrderCancelled(o) || isPreOrder(o)) return;
 
       const pay = getOrderPaymentInfo(o);
       const st = (o.status || '').toLowerCase().trim();
@@ -1021,7 +1026,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     rawOrdersData.forEach(o => {
       // Ignora pedidos cancelados de qualquer status do pipeline
-      if (isOrderCancelled(o)) return;
+      if (isOrderCancelled(o) || isPreOrder(o)) return;
 
       const st = (o.status || '').toLowerCase().trim();
       const pay = getOrderPaymentInfo(o);
@@ -1053,7 +1058,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // 2.5. Notificação de Pedidos com Saldo a Receber (Baixa Parcial)
     const partialOrders = rawOrdersData.filter(o => {
-      if (isOrderCancelled(o)) return false;
+      if (isOrderCancelled(o) || isPreOrder(o)) return false;
       const pay = getOrderPaymentInfo(o);
       return pay.isPartial;
     });
@@ -1147,6 +1152,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       else if (st === 'enviado') { badgeClass = 'status-enviado'; badgeLabel = 'A Caminho'; }
       else if (st === 'entregue') { badgeClass = 'status-entregue'; badgeLabel = 'Entregue'; }
       else if (st === 'cancelado') { badgeClass = 'status-cancelado'; badgeLabel = 'Cancelado'; }
+      else if (st === 'pre_pedido') { badgeClass = 'status-pre-pedido'; badgeLabel = 'Pré-pedido'; }
 
       const pay = getOrderPaymentInfo(o);
       const partialTag = (pay.isPartial && st !== 'cancelado')
@@ -1270,7 +1276,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     rawOrdersData.forEach(o => {
-      if (isOrderCancelled(o) || isTestOrder(o)) return;
+      if (isOrderCancelled(o) || isPreOrder(o) || isTestOrder(o)) return;
 
       const cleanCpf = cleanDigits(o.customer_cpf);
       const phone = o.customer_phone || '';

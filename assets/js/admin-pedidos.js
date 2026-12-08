@@ -169,6 +169,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Carregamento de Pedidos (Supabase + Fallback Local)
   // ==========================================================================
 
+  window.addEventListener('soleria-orders-reload', () => { loadOrders(); });
+
   async function loadOrders() {
     ordersSpinner.style.display = 'block';
     ordersEmptyState.style.display = 'none';
@@ -195,6 +197,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         } catch (pe) {
           console.warn('Aviso ao sincronizar catálogo para SKU nos pedidos:', pe);
         }
+
+        // Cancela pré-pedidos vencidos antes de listar (devolve as peças ao estoque)
+        try { await client.rpc('expire_pre_orders'); } catch (xe) {}
 
         const { data, error } = await client
           .from('orders')
@@ -241,6 +246,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function getStatusInfo(status) {
     switch ((status || '').toLowerCase()) {
+      case 'pre_pedido': return { label: 'Pré-pedido (reservado)', class: 'status-pre-pedido' };
       case 'recebido': return { label: 'Aguardando Pagamento', class: 'status-recebido' };
       case 'confirmado': return { label: 'Pagamento Confirmado', class: 'status-confirmado' };
       case 'preparacao': return { label: 'Em Preparação', class: 'status-preparacao' };
@@ -361,6 +367,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           </div>
           <span style="font-size: 0.75rem; color: var(--text-muted);">${formatDate(order.created_at)}</span>
         </div>
+        ${window.SoleriaPreOrders ? window.SoleriaPreOrders.stripHtml(order) : ''}
 
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; font-size: 0.82rem;">
           <div>
@@ -418,6 +425,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       card.querySelector('.btn-manage-order').addEventListener('click', () => {
         openOrderManageModal(order);
       });
+      if (window.SoleriaPreOrders) window.SoleriaPreOrders.bindStrip(card, order);
 
       ordersListContainer.appendChild(card);
     });
@@ -691,6 +699,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         <div class="form-group" style="margin-bottom: 0.85rem;">
           <label class="form-label">Status do Pedido <span class="required">*</span></label>
           <select id="modal-order-status" class="form-select">
+            ${order.status === 'pre_pedido' ? `<option value="pre_pedido" selected>Pré-pedido (reservado, aguardando o cliente)</option>` : ''}
             <option value="recebido" ${order.status === 'recebido' ? 'selected' : ''}>Recebido (Aguardando Pagamento)</option>
             <option value="confirmado" ${order.status === 'confirmado' ? 'selected' : ''}>Pagamento Confirmado</option>
             <option value="preparacao" ${order.status === 'preparacao' ? 'selected' : ''}>Em Preparação & Embalagem</option>

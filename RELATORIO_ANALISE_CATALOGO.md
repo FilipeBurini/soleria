@@ -122,3 +122,15 @@ Mantidos para o white-label: `schema_completo_loja_nova.sql`, `schema_atualizaca
 
 > ⚠️ **Para salvar os destaques**, execute também no Supabase **Master**:
 > `ALTER TABLE public.licenses ADD COLUMN IF NOT EXISTS home_highlights JSONB;`
+
+---
+
+## 6. Pré-pedido com reserva por link (07/12/2026)
+
+- **Painel de Pedidos → "🔒 Novo Pré-pedido (link)":** escolha as peças (aro, quantidade e preço especial), um desconto opcional e a validade (padrão 24h). As peças saem do estoque na hora, e o painel gera o link com botões "Copiar" e "Enviar no WhatsApp".
+- **Cliente (`finalizar.html?r=...`):** vê as peças, o total e a contagem regressiva. Pode entrar na conta (CPF + senha) ou seguir sem senha, e a conta é criada pelo CPF no checkout. Conclui com o mesmo checkout do site (PIX, cartão PagBank ou WhatsApp). O preço vem do banco e o cliente não consegue alterar.
+- **Expiração:** ao vencer, o pré-pedido vira "cancelado" e o gatilho existente devolve as peças. Os vencidos são cancelados sempre que alguém abre um link ou a tela de pedidos. Se a extensão `pg_cron` estiver ativa, também a cada 15 minutos.
+- **Na lista de pedidos:** filtro "Pré-pedidos", tempo restante e ações "Copiar link", "Enviar no WhatsApp", "+24h" e "Cancelar reserva".
+- **Dashboard:** pré-pedidos não contam como venda nem como valor a receber até serem concluídos.
+
+> ⚠️ **Para ativar:** execute `schema_pre_pedidos.sql` no SQL Editor do Supabase **de cada loja** (o seu e o da cliente). Até lá, o botão avisa que o recurso não está ativo e o link mostra uma mensagem amigável.

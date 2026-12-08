@@ -9,6 +9,11 @@
   let isCheckoutStep = false;
   let selectedPaymentMethod = 'pix'; // 'pix' ou 'credit_card'
 
+  // Pré-pedido aberto por link (finalizar.html): a sacola mostra só as peças reservadas,
+  // sem cupom e sem salvar no navegador; a sacola normal da cliente é preservada.
+  let reservation = null;
+  let cartBeforeReservation = null;
+
   // Carrega carrinho do LocalStorage
   try {
     const saved = localStorage.getItem(CART_STORAGE_KEY);
@@ -18,6 +23,7 @@
   }
 
   function saveCart() {
+    if (reservation) { updateHeaderBadge(); return; }
     try {
       localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
     } catch (e) {}
@@ -512,6 +518,7 @@
     const countElem = document.getElementById('cart-drawer-count');
 
     if (!body || !footer) return;
+    if (reservation) isCheckoutStep = true;
 
     const totalItems = cart.reduce((acc, i) => acc + i.quantity, 0);
     if (countElem) countElem.textContent = `${totalItems} ${totalItems === 1 ? 'peça' : 'peças'}`;
@@ -532,7 +539,7 @@
     }
 
     footer.style.display = 'flex';
-    const subtotal = getCartSubtotal();
+    const subtotal = reservation ? (Number(reservation.subtotal) || getCartSubtotal()) : getCartSubtotal();
 
     // Recalcula valor do desconto caso itens da sacola tenham mudado
     let discountAmount = 0;
@@ -546,11 +553,14 @@
       appliedCoupon.discount_amount = discountAmount;
     }
 
-    const finalTotal = Math.max(0, subtotal - discountAmount);
+    if (reservation) discountAmount = Number(reservation.discount_amount) || 0;
+    const discountLabel = reservation ? 'Desconto especial' : (appliedCoupon ? `Desconto (${appliedCoupon.code})` : 'Desconto');
+
+    const finalTotal = reservation ? (Number(reservation.total_amount) || 0) : Math.max(0, subtotal - discountAmount);
     const installmentVal = (finalTotal / 6).toFixed(2);
 
     // Bloco reutilizável de inserção do Cupom
-    const couponHtml = `
+    const couponHtml = reservation ? '' : `
       <div class="cart-coupon-box" style="margin: 0.85rem 0; padding: 0.75rem 0.85rem; background: #FAF8F5; border: 1px dashed #DFC9B4; border-radius: var(--radius-sm);">
         <div style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; color: var(--text-muted); margin-bottom: 0.4rem; display: flex; align-items: center; gap: 0.35rem;">
           <span>✦</span> Cupom de Desconto
@@ -575,9 +585,24 @@
       // Exibe formulário de Checkout Direto
       body.innerHTML = `
         <div class="checkout-view">
+          ${reservation ? `
+          <div class="reservation-items-box">
+            <div class="checkout-section-title"><span>✦</span> Peças reservadas para você</div>
+            ${cart.map(item => `
+              <div class="reservation-item">
+                <img src="${escapeHtml(getFirstImage(item.image) || 'assets/images/logo-simbolo.png')}" alt="" onerror="this.onerror=null;this.src='assets/images/logo-simbolo.png'">
+                <div>
+                  <strong>${escapeHtml(item.name)}</strong>
+                  <span>${item.size ? `Aro ${escapeHtml(item.size)} · ` : ''}${item.quantity}x ${formatMoney(item.price)}</span>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+          ` : `
           <button type="button" class="btn-secondary-action" id="btn-back-to-items" style="align-self: flex-start; margin-bottom: 0.5rem; font-size: 0.75rem;">
             &larr; Voltar para as Peças
           </button>
+          `}
 
           <div>
             <div class="checkout-section-title">
@@ -767,7 +792,7 @@
         </div>
         ${discountAmount > 0 ? `
           <div class="cart-summary-line" style="color: #059669; font-weight: 600;">
-            <span>Desconto (${appliedCoupon.code}):</span>
+            <span>${escapeHtml(discountLabel)}:</span>
             <span>-${formatMoney(discountAmount)}</span>
           </div>
         ` : ''}
@@ -831,7 +856,7 @@
         </div>
         ${discountAmount > 0 ? `
           <div class="cart-summary-line" style="color: #059669; font-weight: 600;">
-            <span>Desconto (${appliedCoupon.code}):</span>
+            <span>${escapeHtml(discountLabel)}:</span>
             <span>-${formatMoney(discountAmount)}</span>
           </div>
         ` : ''}
@@ -1297,8 +1322,8 @@
           complement: document.getElementById('order-complement')?.value || ''
         };
 
-        const subtotal = getCartSubtotal();
-        const orderNumber = generateOrderNumber();
+        const subtotal = reservation ? Number(reservation.subtotal) || 0 : getCartSubtotal();
+        const orderNumber = reservation ? reservation.order_number : generateOrderNumber();
         const itemsCopy = [...cart];
 
         btnSubmit.disabled = true;
@@ -1307,8 +1332,25 @@
         const client = (typeof getSupabaseClient === 'function' ? getSupabaseClient() : db) ||
                        (window.supabase && typeof window.supabase.createClient === 'function' && typeof SUPABASE_URL !== 'undefined' ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null);
 
+        // 0a. Pré-pedido: as peças já estão reservadas; só confere se o link ainda vale
+        if (reservation) {
+          if (!client || !isSupabaseConfigured()) {
+            showToast('Não foi possível conectar à loja para concluir a reserva. Tente novamente.', 'error');
+            btnSubmit.disabled = false;
+            renderCart();
+            return;
+          }
+          const { data: resCheck } = await client.rpc('get_pre_order', { p_token: reservation.token });
+          if (!resCheck || resCheck.state !== 'ativo') {
+            showToast('Esta reserva expirou ou já foi concluída.', 'error', 8000);
+            try { window.dispatchEvent(new CustomEvent('soleria-reservation-unavailable', { detail: resCheck || {} })); } catch (e) {}
+            closeCart();
+            return;
+          }
+        }
+
         // 0. Validação Relâmpago de Estoque em Tempo Real (Blindagem contra concorrência/overselling)
-        if (client && isSupabaseConfigured()) {
+        if (client && isSupabaseConfigured() && !reservation) {
           btnSubmit.innerHTML = `<span>Verificando estoque...</span>`;
           const stockCheck = await validateCartStockRealtime(itemsCopy, client);
           if (!stockCheck.valid) {
@@ -1346,9 +1388,11 @@
         }
 
         // 2. Monta payload do pedido com suporte a cupons de desconto
-        const discAmount = (appliedCoupon && Number(appliedCoupon.discount_amount)) ? Number(appliedCoupon.discount_amount) : 0;
-        const finalTotalOrder = Math.max(0, subtotal - discAmount);
-        const couponCode = appliedCoupon ? appliedCoupon.code : null;
+        const discAmount = reservation
+          ? (Number(reservation.discount_amount) || 0)
+          : ((appliedCoupon && Number(appliedCoupon.discount_amount)) ? Number(appliedCoupon.discount_amount) : 0);
+        const finalTotalOrder = reservation ? (Number(reservation.total_amount) || 0) : Math.max(0, subtotal - discAmount);
+        const couponCode = (!reservation && appliedCoupon) ? appliedCoupon.code : null;
 
         let paymentStatus = activePaymentMethod === 'credit_card' ? 'pago' : 'recebido';
         let pagbankDetails = null;
@@ -1414,6 +1458,45 @@
 
         let dbInsertSuccess = false;
         let stockExhaustedMsg = null;
+
+        // Pré-pedido: conclui a reserva existente (o banco usa os próprios valores e não baixa o estoque de novo)
+        if (reservation) {
+          const { error: finErr } = await client.rpc('finalize_pre_order', {
+            p_token: reservation.token,
+            p_data: {
+              customer_name: orderPayload.customer_name,
+              customer_phone: orderPayload.customer_phone,
+              customer_cpf: orderPayload.customer_cpf,
+              delivery_type: orderPayload.delivery_type,
+              customer_address: orderPayload.customer_address,
+              customer_notes: orderPayload.customer_notes,
+              payment_method: orderPayload.payment_method,
+              paid: paymentStatus === 'pago',
+              pagbank_card: orderPayload.pagbank_card || {}
+            }
+          });
+          if (finErr) {
+            console.error('Erro ao concluir pré-pedido:', finErr);
+            showToast(finErr.message || 'Não foi possível concluir a reserva.', 'error', 9000);
+            btnSubmit.disabled = false;
+            renderCart();
+            return;
+          }
+          orderPayload.stock_deducted = true;
+          orderPayload.stock_reserved_in_db = true;
+          orderPayload.sync_pending = false;
+          saveOrderLocally(orderPayload);
+          const finishedReservation = reservation;
+          reservation = null;
+          cart = cartBeforeReservation || [];
+          cartBeforeReservation = null;
+          selectedPaymentMethod = 'pix';
+          saveCart();
+          closeCart();
+          showOrderSuccessModal(orderPayload, customerSyncResult);
+          try { window.dispatchEvent(new CustomEvent('soleria-reservation-finalized', { detail: { order: orderPayload, reservation: finishedReservation } })); } catch (e) {}
+          return;
+        }
 
         try {
           if (client && isSupabaseConfigured()) {
@@ -1991,7 +2074,36 @@
   }
 
   // Interface global
+  /**
+   * Abre o checkout de um pré-pedido (usado por finalizar.html)
+   * res: { token, order_number, items, subtotal, discount_amount, total_amount, customer_name, customer_phone }
+   */
+  function startReservation(res) {
+    if (!res || !res.token || !Array.isArray(res.items)) return;
+    if (!reservation) cartBeforeReservation = cart.slice();
+    reservation = res;
+    appliedCoupon = null;
+    cart = res.items.map(it => ({
+      id: it.id,
+      name: it.name,
+      sku: it.sku || '',
+      image: it.image || '',
+      size: it.size || null,
+      quantity: Math.max(1, Number(it.quantity) || 1),
+      price: Number(it.price) || 0
+    }));
+    isCheckoutStep = true;
+    renderCart();
+    openCart();
+    // Pré-preenche nome e WhatsApp informados no painel (sem sobrescrever o que a cliente já digitou)
+    const nameEl = document.getElementById('order-customer-name');
+    const phoneEl = document.getElementById('order-customer-phone');
+    if (nameEl && !nameEl.value && res.customer_name) nameEl.value = res.customer_name;
+    if (phoneEl && !phoneEl.value && res.customer_phone) phoneEl.value = res.customer_phone;
+  }
+
   window.SoleriaCart = {
+    startReservation: startReservation,
     add: addToCart,
     remove: removeFromCart,
     updateQty: updateQuantity,

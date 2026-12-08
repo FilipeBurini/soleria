@@ -70,6 +70,7 @@ soleria/
 ├── index.html                    # Catálogo público (vitrine)
 ├── promocoes.html                # Vitrine de peças em promoção
 ├── rastreio.html                 # Acompanhamento de pedido sem login
+├── finalizar.html                # Link do pré-pedido: cliente conclui a reserva em até 24h
 ├── minha-conta.html              # Área da cliente (CPF + senha)
 ├── admin.html                    # Login do painel + Dashboard 360° e estoque
 ├── admin-pedidos.html            # Gestão de pedidos e venda presencial
@@ -99,6 +100,7 @@ soleria/
 ├── schema_completo_loja_nova.sql       # Banco de uma loja NOVA (white-label)
 ├── schema_atualizacao_loja_existente.sql # Atualiza o banco de uma loja que já existe
 ├── supabase_orders.sql                 # RPCs da área da cliente (ver observação abaixo)
+├── schema_pre_pedidos.sql              # Pré-pedidos: reserva de estoque e link com validade
 ├── schema_master_licencas.sql          # Tabela de licenças (somente no Supabase Master)
 ├── MANUAL_IMPLANTACAO_WHITE_LABEL.md   # Passo a passo para implantar uma nova loja
 ├── _redirects / .htaccess              # URLs limpas (Cloudflare Pages / Apache)
@@ -114,7 +116,8 @@ Os scripts SQL ficam na raiz do projeto. Siga o [MANUAL_IMPLANTACAO_WHITE_LABEL.
 1. **Loja nova:** execute `schema_completo_loja_nova.sql` no SQL Editor do Supabase da cliente.
 2. **Loja existente:** execute `schema_atualizacao_loja_existente.sql` (não apaga dados).
 3. **Área da cliente:** execute também `supabase_orders.sql`. As funções `customer_register`, `customer_sync_checkout`, `customer_update_profile`, `customer_get_orders`, `customer_reset_password` e `record_coupon_usage` ainda **não** estão nos dois scripts acima.
-4. **Supabase Master (licenças):** `schema_master_licencas.sql`, uma única vez.
+4. **Pré-pedidos (reserva por link):** execute `schema_pre_pedidos.sql` no banco de cada loja.
+5. **Supabase Master (licenças):** `schema_master_licencas.sql`, uma única vez.
 
 > ⚠️ As políticas de segurança (RLS) desses scripts ainda estão abertas demais. Veja [RELATORIO_ANALISE_CATALOGO.md](RELATORIO_ANALISE_CATALOGO.md) antes de colocar uma nova loja em produção.
 

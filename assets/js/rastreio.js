@@ -259,6 +259,7 @@ document.addEventListener('DOMContentLoaded', () => {
       case 'enviado': return { label: 'Enviado / A Caminho', class: 'status-enviado' };
       case 'entregue': return { label: 'Entregue & Concluído', class: 'status-entregue' };
       case 'cancelado': return { label: 'Cancelado', class: 'status-cancelado' };
+      case 'pre_pedido': return { label: 'Reservado (aguardando conclusão)', class: 'status-recebido' };
       default: return { label: 'Em Análise', class: 'status-recebido' };
     }
   }

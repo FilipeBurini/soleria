@@ -9,5 +9,7 @@ Disallow: /admin-editar-produto.html
 Disallow: /admin-lotes.html
 Disallow: /admin-licencas.html
 Disallow: /minha-conta.html
+Disallow: /finalizar.html
+Disallow: /finalizar
 
 Sitemap: https://soleria.carlamota.com.br/sitemap.xml
