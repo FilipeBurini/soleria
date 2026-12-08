@@ -122,9 +122,8 @@
         }
         if (action === 'cancel') {
           if (!confirm('Cancelar a reserva ' + order.order_number + '? As peças voltam para o estoque e o link deixa de funcionar.')) return;
-          var c = await client.from('orders')
-            .update({ status: 'cancelado', payment_status: 'cancelado' })
-            .eq('id', order.id).eq('status', 'pre_pedido');
+          // Função do banco: muda o status e garante a devolução das peças (com ou sem gatilho)
+          var c = await client.rpc('cancel_pre_order', { p_order_id: order.id });
           if (c.error) return toast('Não foi possível cancelar: ' + c.error.message, 'error');
           toast('Reserva cancelada. Peças devolvidas ao estoque.');
           reloadOrders();
