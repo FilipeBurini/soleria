@@ -3,7 +3,7 @@
  * Cria a reserva (as peças saem do estoque), gera o link único com validade
  * e mostra, em cada pré-pedido da lista, o tempo restante e as ações
  * Copiar link / Enviar no WhatsApp / +24h / Cancelar reserva.
- * Depende das funções do schema_pre_pedidos.sql.
+ * Depende das funções do schema_atualizacao_loja_existente.sql.
  */
 (function () {
   'use strict';
@@ -382,7 +382,7 @@
 
     if (error) {
       var msg = error.code === 'PGRST202' || /create_pre_order/.test(error.message || '')
-        ? 'Os pré-pedidos ainda não estão ativos neste banco. Execute o arquivo schema_pre_pedidos.sql no Supabase da loja.'
+        ? 'Os pré-pedidos ainda não estão ativos neste banco. Execute o arquivo schema_atualizacao_loja_existente.sql no Supabase da loja.'
         : (error.message || 'Erro ao criar o pré-pedido.');
       return toast(msg, 'error');
     }

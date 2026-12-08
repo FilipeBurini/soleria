@@ -1,7 +1,7 @@
 /**
  * SOLÉRIA — Página do pré-pedido (finalizar.html?r=CODIGO)
  * Mostra as peças reservadas com contagem regressiva e abre o checkout em modo reserva.
- * Leitura e conclusão só pelas funções get_pre_order / finalize_pre_order (schema_pre_pedidos.sql).
+ * Leitura e conclusão só pelas funções get_pre_order / finalize_pre_order (schema_atualizacao_loja_existente.sql).
  */
 (function () {
   'use strict';
@@ -209,7 +209,7 @@
       renderState(res);
     } catch (err) {
       console.error('[Pré-pedido]', err);
-      // Função ainda não criada no banco da loja (schema_pre_pedidos.sql não executado)
+      // Função ainda não criada no banco da loja (schema_atualizacao_loja_existente.sql não executado)
       if (err && (err.code === 'PGRST202' || /get_pre_order/.test(err.message || ''))) {
         renderMessage('!', 'Reservas ainda não <em>ativadas</em>',
           'A loja ainda não ativou as reservas por link. Fale com a gente pelo WhatsApp que garantimos sua peça.',

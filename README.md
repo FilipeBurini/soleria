@@ -98,9 +98,7 @@ soleria/
 │   └── images/                   # logo-simbolo.png (favicon/emblema) e logo-sem-fundo.png
 ├── supabase/functions/pagbank-charge/  # Edge Function da cobrança no cartão
 ├── schema_completo_loja_nova.sql       # Banco de uma loja NOVA (white-label)
-├── schema_atualizacao_loja_existente.sql # Atualiza o banco de uma loja que já existe
-├── supabase_orders.sql                 # RPCs da área da cliente (ver observação abaixo)
-├── schema_pre_pedidos.sql              # Pré-pedidos: reserva de estoque e link com validade
+├── schema_atualizacao_loja_existente.sql # Script único: atualiza qualquer loja (não apaga dados)
 ├── schema_master_licencas.sql          # Tabela de licenças (somente no Supabase Master)
 ├── MANUAL_IMPLANTACAO_WHITE_LABEL.md   # Passo a passo para implantar uma nova loja
 ├── _redirects / .htaccess              # URLs limpas (Cloudflare Pages / Apache)
@@ -113,11 +111,9 @@ soleria/
 
 Os scripts SQL ficam na raiz do projeto. Siga o [MANUAL_IMPLANTACAO_WHITE_LABEL.md](MANUAL_IMPLANTACAO_WHITE_LABEL.md):
 
-1. **Loja nova:** execute `schema_completo_loja_nova.sql` no SQL Editor do Supabase da cliente.
-2. **Loja existente:** execute `schema_atualizacao_loja_existente.sql` (não apaga dados).
-3. **Área da cliente:** execute também `supabase_orders.sql`. As funções `customer_register`, `customer_sync_checkout`, `customer_update_profile`, `customer_get_orders`, `customer_reset_password` e `record_coupon_usage` ainda **não** estão nos dois scripts acima.
-4. **Pré-pedidos (reserva por link):** execute `schema_pre_pedidos.sql` no banco de cada loja.
-5. **Supabase Master (licenças):** `schema_master_licencas.sql`, uma única vez.
+1. **Loja nova:** execute `schema_completo_loja_nova.sql` e depois `schema_atualizacao_loja_existente.sql`.
+2. **Loja existente:** execute só `schema_atualizacao_loja_existente.sql`. É um script único: tabelas, área da cliente, cupons, gatilhos de estoque e pré-pedidos. Não apaga dados e pode ser rodado várias vezes.
+3. **Supabase Master (licenças):** `schema_master_licencas.sql`, uma única vez.
 
 > ⚠️ As políticas de segurança (RLS) desses scripts ainda estão abertas demais. Veja [RELATORIO_ANALISE_CATALOGO.md](RELATORIO_ANALISE_CATALOGO.md) antes de colocar uma nova loja em produção.
 

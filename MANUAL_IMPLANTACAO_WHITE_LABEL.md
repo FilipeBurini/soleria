@@ -56,13 +56,17 @@ Cada cliente ganha seu próprio banco no plano gratuito do Supabase. Dessa forma
      - 🛍️ **Vendas & Caixa:** `orders` com baixa parcial (`amount_paid` e `balance_due`) e triggers automáticos de estoque com proteção de metadados;
      - 👥 **CRM & Fidelização:** `customers` com data auditada de cadastro (`created_at`), histórico de compras, LTV acumulado, autenticação segura e `coupons` com validação RPC.
 
+5. Ainda no SQL Editor, clique em **New Query**, cole todo o conteúdo de [schema_atualizacao_loja_existente.sql](./schema_atualizacao_loja_existente.sql) e clique em **Run**.
+   - Ele completa a loja com login e cadastro da cliente, cupons, gatilhos de estoque e pré-pedidos com link de reserva.
+
 > [!TIP]
 > **Vai atualizar o banco de uma cliente que JÁ está rodando?**
-> Em vez deste script de nova loja, use o script **[schema_atualizacao_loja_existente.sql](./schema_atualizacao_loja_existente.sql)**. Ele é 100% blindado contra duplicação de cadastros, não apaga nenhum dado e adiciona todas as novas colunas com comandos `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`.
-
-5. Na mesma tela, rode também, um de cada vez (New Query → colar → Run):
-   - [supabase_orders.sql](./supabase_orders.sql): login, cadastro e pedidos da área da cliente;
-   - [schema_pre_pedidos.sql](./schema_pre_pedidos.sql): pré-pedidos com reserva de peças e link de 24h.
+> Rode **só** o [schema_atualizacao_loja_existente.sql](./schema_atualizacao_loja_existente.sql) (não rode o de loja nova).
+> - Não apaga tabelas, colunas, produtos, clientes, pedidos nem cupons.
+> - Não cria cupons, fornecedores ou insumos de exemplo.
+> - Pedidos antigos continuam com o mesmo status de pagamento no painel.
+> - Pode rodar de novo sempre que o sistema ganhar novidades.
+> - Antes, por segurança, exporte as tabelas em **Table Editor → Export → CSV** (no plano free o Supabase não guarda backup).
 
 ### Passo 1.3: Armazenamento de Fotos (Criado Automaticamente pelo SQL! 🎉)
 O próprio script [schema_completo_loja_nova.sql](./schema_completo_loja_nova.sql) executado no Passo 1.2 já cuida de tudo no Storage:

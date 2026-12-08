@@ -2584,9 +2584,13 @@ document.addEventListener('DOMContentLoaded', async () => {
           };
 
           if (client && isSupabaseConfigured()) {
-            const { error: ordErr } = await client.from('orders').insert([orderRecord]);
+            // stock_deducted: true na gravação faz o gatilho do banco não baixar de novo:
+            // a baixa do pedido presencial é feita aqui pelo painel (passo 4), só se marcada.
+            const { error: ordErr } = await client.from('orders').insert([{ ...orderRecord, stock_deducted: true }]);
             if (ordErr) {
               console.warn('Erro ao salvar pedido no Supabase:', ordErr);
+            } else if (!deductStock) {
+              await client.from('orders').update({ stock_deducted: false }).eq('order_number', orderRecord.order_number);
             }
           }
 

@@ -133,4 +133,16 @@ Mantidos para o white-label: `schema_completo_loja_nova.sql`, `schema_atualizaca
 - **Na lista de pedidos:** filtro "Pré-pedidos", tempo restante e ações "Copiar link", "Enviar no WhatsApp", "+24h" e "Cancelar reserva".
 - **Dashboard:** pré-pedidos não contam como venda nem como valor a receber até serem concluídos.
 
-> ⚠️ **Para ativar:** execute `schema_pre_pedidos.sql` no SQL Editor do Supabase **de cada loja** (o seu e o da cliente). Até lá, o botão avisa que o recurso não está ativo e o link mostra uma mensagem amigável.
+> ⚠️ **Para ativar:** execute `schema_atualizacao_loja_existente.sql` (que agora inclui os pré-pedidos) no SQL Editor do Supabase **de cada loja** (o seu e o da cliente). Até lá, o botão avisa que o recurso não está ativo e o link mostra uma mensagem amigável.
+
+---
+
+## 7. Script único de banco (07/12/2026)
+
+`supabase_orders.sql` e `schema_pre_pedidos.sql` foram incorporados ao `schema_atualizacao_loja_existente.sql`, que virou o script único para qualquer loja:
+
+- Funções da área da cliente na versão usada pelo site (rastreio com `p_query`).
+- Não insere mais cupons, fornecedores ou insumos de exemplo em lojas existentes.
+- Ao criar `amount_paid`/`balance_due`, preenche com o que o painel já mostrava (pedidos pagos continuam pagos).
+- Gatilhos de estoque reescritos para não baixar nem devolver em dobro: a baixa ignora pedidos já baixados, pré-pedidos e cancelados; a devolução ignora quando o painel já devolveu.
+- Pedido presencial grava `stock_deducted = true` para o gatilho não baixar de novo (a baixa é do painel, só se marcada).
